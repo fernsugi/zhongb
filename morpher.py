@@ -1,5 +1,6 @@
 from pypinyin import pinyin, Style
 import jieba
+import re
 
 # OPTIONS
 TONE_MARK = True
@@ -106,6 +107,16 @@ def process_text(text):
     
     # Remove spaces before symbols
     morphed_sentence = morphed_sentence.replace(' ,', ',').replace(' .', '.').replace(' !', '!').replace(' ?', '?').replace(' :', ':').replace(' ;', ';').replace(' "', '"').replace(" '", "'").replace(' [', '[').replace(' ]', ']').replace(' <', '<').replace(' >', '>').replace('" ', '"')
+
+    # Remove multiple spaces due to jieba with regex
+    morphed_sentence = re.sub(' +', ' ', morphed_sentence)
+
+    # remove whitespace at the end of each line
+    morphed_sentence = re.sub(' +\n', '\n', morphed_sentence)
+
+    # remove whitespace at the front of each line
+    morphed_sentence = re.sub('\n +', '\n', morphed_sentence)
+    
     
     return morphed_sentence
 
