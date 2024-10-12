@@ -22,7 +22,7 @@ IRREGULARS_MAP = {
 INITIALS_MORPH_MAP = {
     'w': 'u', 'y': 'i', 'b': 'p', 'p': 'ph', 'm': 'm', 'f': 'f', 'd': 't', 't': 'th',
     'n': 'n', 'l': 'l', 'g': 'k', 'k': 'kh', 'h': 'h', 'j': 'x', 'q': 'c', 'x': 's',
-    'zh': 'xh', 'ch': 'ch', 'sh': 'sh', 'r': 'r', 'z': 'x', 'c': 'ch', 's': 's'
+    'zh': 'xh', 'ch': 'ch', 'sh': 'sh', 'r': 'r', 'z': 'x', 'c': 'c', 's': 's'
 }
 
 FINALS_MORPH_MAP = {
