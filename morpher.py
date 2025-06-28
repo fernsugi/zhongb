@@ -21,8 +21,8 @@ IRREGULARS_MAP = {
 
 INITIALS_MORPH_MAP = {
     'w': 'u', 'y': 'i', 'b': 'p', 'p': 'ph', 'm': 'm', 'f': 'f', 'd': 't', 't': 'th',
-    'n': 'n', 'l': 'l', 'g': 'k', 'k': 'kh', 'h': 'h', 'j': 'x', 'q': 'c', 'x': 's',
-    'zh': 'xh', 'ch': 'ch', 'sh': 'sh', 'r': 'r', 'z': 'x', 'c': 'c', 's': 's'
+    'n': 'n', 'l': 'l', 'g': 'k', 'k': 'kh', 'h': 'h', 'j': 'j', 'q': 'c', 'x': 's',
+    'zh': 'jh', 'ch': 'ch', 'sh': 'sh', 'r': 'r', 'z': 'j', 'c': 'c', 's': 's'
 }
 
 FINALS_MORPH_MAP = {
@@ -80,7 +80,7 @@ def get_word_tones(word):
         return ''
     if not word[:-1].isalpha():
         return ''
-    return word[-1].translate(str.maketrans('12345', 'bdjqw'))
+    return word[-1].translate(str.maketrans('12345', 'bdxqw'))
     # return word[-1].translate(str.maketrans('12345', 'vwxyz')) Version 1
 
 def morph_word(word):
