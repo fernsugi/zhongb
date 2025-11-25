@@ -91,6 +91,8 @@ IRREGULARS_MAP = {
     "si": ["s", "-"],
     "ye": ["y", "+"],
     "yan": ["y", "+n"],
+    "bo": ["b", "uo"],
+    "po": ["p", "uo"],
 }
 
 INITIALS_MORPH_MAP = {
