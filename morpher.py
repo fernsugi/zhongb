@@ -1,197 +1,18 @@
 from pypinyin import pinyin, Style
 import jieba
 import re
+from const import (
+    TONES,
+    INITIALS,
+    FINALS,
+    INITIALS_MORPH_MAP,
+    FINALS_MORPH_MAP,
+    SYMBOL_MORPH_MAP,
+    IRREGULARS_MAP,
+)
 
 # OPTIONS
 TONE_MARK = True
-
-# Constants
-INITIALS = [
-    "w",
-    "y",
-    "b",
-    "p",
-    "m",
-    "f",
-    "d",
-    "t",
-    "n",
-    "l",
-    "g",
-    "k",
-    "h",
-    "j",
-    "q",
-    "x",
-    "zh",
-    "ch",
-    "sh",
-    "r",
-    "z",
-    "c",
-    "s",
-]
-FINALS = [
-    "a",
-    "ai",
-    "an",
-    "ang",
-    "ao",
-    "e",
-    "ei",
-    "en",
-    "eng",
-    "er",
-    "i",
-    "ia",
-    "ian",
-    "iang",
-    "iao",
-    "ie",
-    "in",
-    "ing",
-    "io",
-    "iong",
-    "iu",
-    "o",
-    "ong",
-    "ou",
-    "u",
-    "ua",
-    "uai",
-    "uan",
-    "uang",
-    "ue",
-    "ui",
-    "un",
-    "uo",
-    "v",
-    "van",
-    "vn",
-]
-
-# Mapping dictionaries
-IRREGULARS_MAP = {
-    "xu": ["sh", "v"],
-    "xue": ["sh", "ue"],
-    "xuan": ["sh", "uen"],
-    "yuan": ["y", "uen"],
-    "juan": ["j", "uen"],
-    "quan": ["q", "uen"],
-    "xun": ["sh", "vn"],
-    "yun": ["y", "vn"],
-    "jun": ["j", "vn"],
-    "qun": ["q", "vn"],
-    "yu": ["y", "v"],
-    "ju": ["j", "v"],
-    "qu": ["q", "v"],
-    "ri": ["r", "-"],
-    "zhi": ["zh", "-"],
-    "chi": ["ch", "-"],
-    "shi": ["sh", "-"],
-    "zi": ["j", "-"],
-    "ci": ["c", "-"],
-    "si": ["s", "-"],
-    "ye": ["y", "+"],
-    "yan": ["y", "+n"],
-}
-
-INITIALS_MORPH_MAP = {
-    "w": "u",
-    "y": "i",
-    "b": "p",
-    "p": "ph",
-    "m": "m",
-    "f": "f",
-    "d": "t",
-    "t": "th",
-    "n": "n",
-    "l": "l",
-    "g": "k",
-    "k": "kh",
-    "h": "h",
-    "j": "x",
-    "q": "c",
-    "x": "s",
-    "zh": "xh",
-    "ch": "ch",
-    "sh": "sh",
-    "r": "r",
-    "z": "x",
-    "c": "c",
-    "s": "s",
-}
-
-FINALS_MORPH_MAP = {
-    "a": "a",
-    "ai": "ai",
-    "an": "an",
-    "ang": "ang",
-    "ao": "ao",
-    "e": "z",
-    "ei": "ei",
-    "en": "zn",
-    "eng": "zng",
-    "er": "zr",
-    "i": "i",
-    "ia": "ia",
-    "ian": "ien",
-    "iang": "iang",
-    "iao": "iao",
-    "ie": "ie",
-    "in": "in",
-    "ing": "ing",
-    "io": "io",
-    "iong": "iong",
-    "iu": "iu",
-    "o": "o",
-    "ong": "ong",
-    "ou": "ou",
-    "u": "u",
-    "ua": "ua",
-    "uai": "uai",
-    "uan": "uan",
-    "uang": "uang",
-    "ue": "ue",
-    "ui": "ui",
-    "un": "un",
-    "uo": "uo",
-    "v": "j",
-    "van": "van",
-    "vn": "vn",
-    "uen": "uen",
-    "-": "v",
-    "+": "e",
-    "+n": "en",
-}
-
-# FINALS_MORPH_MAP = {
-#     'a': 'a', 'ai': 'ai', 'an': 'an', 'ang': 'ang', 'ao': 'ao', 'e': 'q', 'ei': 'ei',
-#     'en': 'qn', 'eng': 'qng', 'er': 'qr', 'i': 'i', 'ia': 'ia', 'ian': 'ien', 'iang': 'iang',
-#     'iao': 'iao', 'ie': 'ie', 'in': 'in', 'ing': 'ing', 'io': 'io', 'iong': 'iong',
-#     'iu': 'iu', 'o': 'o', 'ong': 'ong', 'ou': 'ou', 'u': 'u', 'ua': 'ua', 'uai': 'uai',
-#     'uan': 'uan', 'uang': 'uang', 'ue': 'ue', 'ui': 'ui', 'un': 'un', 'uo': 'uo',
-#     'v': 'd', 'van': 'dan', 'vn': 'dn', 'uen': 'uen', '-': 'b', '+': 'e'
-# } Version 1
-
-SYMBOL_MORPH_MAP = {
-    "，": ",",
-    "。": ".",
-    "！": "!",
-    "？": "?",
-    "：": ":",
-    "；": ";",
-    "“": '"',
-    "”": '"',
-    """: "'", """: "'",
-    "（": "(",
-    "）": ")",
-    "【": "[",
-    "】": "]",
-    "《": "<",
-    "》": ">",
-    "、": ",",
-}
 
 
 def chinese_to_pinyin(sentence):
@@ -231,8 +52,7 @@ def get_word_tones(word):
         return ""
     if not word[:-1].isalpha():
         return ""
-    return word[-1].translate(str.maketrans("12345", "bdyqw"))
-    # return word[-1].translate(str.maketrans('12345', 'vwxyz')) Version 1
+    return word[-1].translate(str.maketrans("12345", TONES))
 
 
 def morph_word(word):
