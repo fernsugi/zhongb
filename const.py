@@ -93,6 +93,7 @@ IRREGULARS_MAP = {
     "yan": ["y", "+n"],
     "bo": ["b", "uo"],
     "po": ["p", "uo"],
+    "mo": ["m", "uo"],
 }
 
 INITIALS_MORPH_MAP = {
