@@ -1,14 +1,13 @@
-# Special
-UHH_VOWEL = "v"
-BUZZING_VOWEL = "w"
-UMLAUTED_VOWEL = "x"
-SILENT_TONE = "y"
+# NOTE "x" is used to connect words to introduce a new compound word
+# For example erxshvd -> twenty
 
 # Tones
-TONES = "bdjq" + SILENT_TONE
+TONES = "bdyqj"
 
-# EHH sound vowel
-EHH_VOWEL = "e"
+# Special
+UHH_VOWEL = "er"
+BUZZING_VOWEL = "v"
+UMLAUTED_VOWEL = "w"
 
 # Constants
 INITIALS = [
@@ -153,27 +152,24 @@ FINALS_MORPH_MAP = {
     # Buzzing finals
     "-": BUZZING_VOWEL,
     # EHH sounds
-    # NOTE need a new vowel for EHH sound
-    "ie": "i" + EHH_VOWEL,
-    "ei": EHH_VOWEL + "i",
-    "+": EHH_VOWEL,
-    "+n": EHH_VOWEL + "n",
-    "ian": "i" + EHH_VOWEL + "n",
-    "ue": "u" + EHH_VOWEL,
-    "uen": "u" + EHH_VOWEL + "n",
+    "+": "e",
+    "+n": "en",
+    "ian": "ien",
     #
     # Same
     # "a": "a",
-    # "ai": "ai",
     # "an": "an",
     # "ang": "ang",
+    # "ai": "ai",
     # "ao": "ao",
+    # "ei": "ei",
     # "i": "i",
+    # "in": "in",
+    # "ing": "ing",
     # "ia": "ia",
     # "iang": "iang",
     # "iao": "iao",
-    # "in": "in",
-    # "ing": "ing",
+    # "ie": "ie",
     # "io": "io",
     # "iong": "iong",
     # "iu": "iu",
@@ -186,6 +182,8 @@ FINALS_MORPH_MAP = {
     # "uai": "uai",
     # "uan": "uan",
     # "uang": "uang",
+    # "ue": "ue",
+    # "uen": "uen",
     # "ui": "ui",
     # "uo": "uo",
 }
