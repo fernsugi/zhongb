@@ -1,12 +1,12 @@
 # NOTE "x" is used to connect RELATED words to introduce a comprehensible compound word
 # For example erxshvd -> twenty for countings
-# NOTE "w" is used to connect UNRELATED words to form a totally new compound words
+# NOTE "y" is used to connect UNRELATED words to form a totally new compound words
 # For example heibwzingb -> black whale (a bubble tea franchise)
-# NOTE In extreme cases, by having "x" and "w" we can completely avoid ambiguity, or dropping spaces altogether even though it's not recommended
+# NOTE In extreme cases, by having "x" and "y" we can completely avoid ambiguity, or dropping spaces altogether even though it's not recommended
 
 
 # Tones
-TONES = "bdyqj"
+TONES = "bdjqw"
 
 # Special
 UHH_VOWEL = "er"
