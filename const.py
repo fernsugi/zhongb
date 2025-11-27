@@ -10,8 +10,8 @@ TONES = "bdjqw"
 
 # Special
 UHH_VOWEL = "er"
-BUZZING_VOWEL = "v"
-UMLAUTED_VOWEL = "vi"
+BUZZING_VOWEL = "eu"
+UMLAUTED_VOWEL = "v"
 
 # Constants
 INITIALS = [
