@@ -10,9 +10,41 @@ from const import (
     SYMBOL_MORPH_MAP,
     IRREGULARS_MAP,
 )
+import argparse
+
+parser = argparse.ArgumentParser(description="Process some text.")
+# Required arg for input file
+parser.add_argument(
+    "--input", "-i", type=str, required=True, help="Input text file path"
+)
+# Arg to remove tone marks
+parser.add_argument(
+    "--no-tone",
+    action="store_true",
+    help="Remove tone marks from zhong",
+    default=False,
+)
+# Arg to remove "w"
+parser.add_argument(
+    "--no-w",
+    action="store_true",
+    help="Remove only 'w' from zhong",
+    default=False,
+)
+# Arg to remove "x"
+parser.add_argument(
+    "--no-x",
+    action="store_true",
+    help="Remove only 'x' from zhong",
+    default=False,
+)
+args = parser.parse_args()
+
 
 # OPTIONS
-TONE_MARK = True
+TONE_MARK = not args.no_tone
+REMOVE_W = args.no_w
+REMOVE_X = args.no_x
 
 
 def chinese_to_pinyin(sentence):
@@ -104,11 +136,19 @@ def process_text(text):
     # remove whitespace at the front of each line
     morphed_sentence = re.sub("\n +", "\n", morphed_sentence)
 
+    # remove w if option is set
+    if REMOVE_W:
+        morphed_sentence = morphed_sentence.replace("w", "")
+
+    # remove x if option is set
+    if REMOVE_X:
+        morphed_sentence = morphed_sentence.replace("x", "")
+
     return morphed_sentence
 
 
 def main():
-    with open("text.txt", "r") as f:
+    with open(args.input, "r") as f:
         text = f.read()
 
     result = process_text(text)
