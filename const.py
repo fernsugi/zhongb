@@ -1,13 +1,14 @@
-# NOTE the letter "x" is used to connect two related words/syllables
+# Special
+UHH_VOWEL = "v"
+BUZZING_VOWEL = "w"
+UMLAUTED_VOWEL = "x"
+SILENT_TONE = "y"
 
 # Tones
-TONES = "bdyqj"
+TONES = "bdjq" + SILENT_TONE
 
-UHH_VOWEL = "e"
-# NOTE "ie" is always pronounced as EHH sound in this system
-EHH_VOWEL = "ie"
-UMLAUTED_VOWEL = "w"
-BUZZING_VOWEL = "v"
+# EHH sound vowel
+EHH_VOWEL = "e"
 
 # Constants
 INITIALS = [
@@ -152,15 +153,14 @@ FINALS_MORPH_MAP = {
     # Buzzing finals
     "-": BUZZING_VOWEL,
     # EHH sounds
-    # for reference only
-    # "ie": "ie", # EHH_VOWEL
-    # "ei": "ei", # FLIPPED_EHH
-    #
+    # NOTE need a new vowel for EHH sound
+    "ie": "i" + EHH_VOWEL,
+    "ei": EHH_VOWEL + "i",
     "+": EHH_VOWEL,
     "+n": EHH_VOWEL + "n",
+    "ian": "i" + EHH_VOWEL + "n",
     "ue": "u" + EHH_VOWEL,
     "uen": "u" + EHH_VOWEL + "n",
-    "ian": "i" + EHH_VOWEL + "n",
     #
     # Same
     # "a": "a",
