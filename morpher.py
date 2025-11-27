@@ -9,6 +9,7 @@ from const import (
     FINALS_MORPH_MAP,
     SYMBOL_MORPH_MAP,
     IRREGULARS_MAP,
+    BUZZING_VOWEL,
 )
 import argparse
 
@@ -24,18 +25,18 @@ parser.add_argument(
     help="Remove tone marks from zhong",
     default=False,
 )
-# Arg to remove "w"
+# Arg to remove silent tone
 parser.add_argument(
-    "--no-w",
+    "--no-silent",
     action="store_true",
-    help="Remove only 'w' from zhong",
+    help="Remove only 5th (silent tone) from zhong",
     default=False,
 )
-# Arg to remove "x"
+# Arg to remove "buzzing" vowel
 parser.add_argument(
-    "--no-x",
+    "--no-buzz",
     action="store_true",
-    help="Remove only 'x' from zhong",
+    help="Remove only 'buzzing' vowel from zhong",
     default=False,
 )
 args = parser.parse_args()
@@ -43,8 +44,6 @@ args = parser.parse_args()
 
 # OPTIONS
 TONE_MARK = not args.no_tone
-REMOVE_W = args.no_w
-REMOVE_X = args.no_x
 
 
 def chinese_to_pinyin(sentence):
@@ -97,7 +96,7 @@ def morph_word(word):
 def process_text(text):
     text = text.upper()
     j_list = " ".join(jieba.cut(text)).split(" ")
-    print(" ".join(j_list))
+    # print(" ".join(j_list)) # --- DEBUG ---
 
     morphed_sentence = ""
     for i in j_list:
@@ -136,13 +135,16 @@ def process_text(text):
     # remove whitespace at the front of each line
     morphed_sentence = re.sub("\n +", "\n", morphed_sentence)
 
-    # remove w if option is set
-    if REMOVE_W:
-        morphed_sentence = morphed_sentence.replace("w", "")
+    # remove "[ " space
+    morphed_sentence = morphed_sentence.replace("[ ", " [")
 
-    # remove x if option is set
-    if REMOVE_X:
-        morphed_sentence = morphed_sentence.replace("x", "")
+    # remove silent tone if option is set
+    if args.no_silent:
+        morphed_sentence = morphed_sentence.replace(TONES[-1], "")
+
+    # remove buzzing vowel if option is set
+    if args.no_buzz:
+        morphed_sentence = morphed_sentence.replace(BUZZING_VOWEL, "")
 
     return morphed_sentence
 

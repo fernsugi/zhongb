@@ -1,5 +1,10 @@
 # Tones
-TONES = "bdyqw"  # b: first, d: second, y: third, q: fourth, w: neutral
+TONES = "bdyqj"
+
+UHH_VOWEL = "e"
+EHH_VOWEL = "x"
+UMLAUTED_VOWEL = "w"
+BUZZING_VOWEL = "v"
 
 # Constants
 INITIALS = [
@@ -69,19 +74,22 @@ FINALS = [
 
 # Mapping dictionaries
 IRREGULARS_MAP = {
-    "xu": ["sh", "j"],
+    # ue finals
     "xue": ["sh", "ue"],
     "xuan": ["sh", "uen"],
     "yuan": ["y", "uen"],
     "juan": ["j", "uen"],
     "quan": ["q", "uen"],
-    "xun": ["sh", "jn"],
-    "yun": ["y", "jn"],
-    "jun": ["j", "jn"],
-    "qun": ["q", "jn"],
-    "yu": ["y", "j"],
-    "ju": ["j", "j"],
-    "qu": ["q", "j"],
+    # Umlauted finals
+    "xu": ["sh", "~"],
+    "yu": ["y", "~"],
+    "ju": ["j", "~"],
+    "qu": ["q", "~"],
+    "xun": ["sh", "~n"],
+    "yun": ["y", "~n"],
+    "jun": ["j", "~n"],
+    "qun": ["q", "~n"],
+    # Buzzing finals
     "ri": ["r", "-"],
     "zhi": ["zh", "-"],
     "chi": ["ch", "-"],
@@ -89,11 +97,13 @@ IRREGULARS_MAP = {
     "zi": ["j", "-"],
     "ci": ["c", "-"],
     "si": ["s", "-"],
-    "ye": ["y", "+"],
-    "yan": ["y", "+n"],
+    # uo finals
     "bo": ["b", "uo"],
     "po": ["p", "uo"],
     "mo": ["m", "uo"],
+    # Other irregulars
+    "ye": ["y", "+"],
+    "yan": ["y", "+n"],
     "pie": ["b", "ie"],
 }
 
@@ -102,69 +112,77 @@ INITIALS_MORPH_MAP = {
     "y": "i",
     "b": "p",
     "p": "ph",
-    "m": "m",
-    "f": "f",
     "d": "t",
     "t": "th",
-    "n": "n",
-    "l": "l",
-    "g": "k",
     "k": "kh",
-    "h": "h",
     "j": "z",
     "q": "c",
     "x": "s",
-    "zh": "zh",
-    "ch": "ch",
-    "sh": "sh",
-    "r": "r",
-    "z": "z",
-    "c": "c",
-    "s": "s",
+    "g": "k",
+    #
+    # Same
+    # "m": "m",
+    # "f": "f",
+    # "n": "n",
+    # "l": "l",
+    # "h": "h",
+    # "zh": "zh",
+    # "ch": "ch",
+    # "sh": "sh",
+    # "r": "r",
+    # "z": "z",
+    # "c": "c",
+    # "s": "s",
 }
 
 FINALS_MORPH_MAP = {
-    "a": "a",
-    "ai": "ai",
-    "an": "an",
-    "ang": "ang",
-    "ao": "ao",
-    "e": "v",
-    "ei": "ei",
-    "en": "vn",
-    "eng": "vng",
-    "er": "vr",
-    "i": "i",
-    "ia": "ia",
-    "ian": "ien",
-    "iang": "iang",
-    "iao": "iao",
-    "ie": "ie",
-    "in": "in",
-    "ing": "ing",
-    "io": "io",
-    "iong": "iong",
-    "iu": "iu",
-    "o": "o",
-    "ong": "ong",
-    "ou": "ou",
-    "u": "u",
-    "ua": "ua",
-    "uai": "uai",
-    "uan": "uan",
-    "uang": "uang",
-    "ue": "ue",
-    "ui": "ui",
-    "un": "un",
-    "uo": "uo",
-    "v": "j",
-    "j": "j",
-    "jan": "jan",
-    "jn": "jn",
-    "uen": "uen",
-    "-": "x",
-    "+": "e",
-    "+n": "en",
+    # UHH finals
+    "e": UHH_VOWEL,
+    "en": UHH_VOWEL + "n",
+    "eng": UHH_VOWEL + "ng",
+    "er": UHH_VOWEL + "r",
+    # Umlauted finals
+    "v": UMLAUTED_VOWEL,
+    "~": UMLAUTED_VOWEL,
+    "~n": UMLAUTED_VOWEL + "n",
+    # "~an": UMLAUTED_VOWEL + "an", --- IGNORE ---
+    # Buzzing finals
+    "-": BUZZING_VOWEL,
+    # EHH sounds
+    "ei": EHH_VOWEL + "i",
+    "+": EHH_VOWEL,
+    "+n": EHH_VOWEL + "n",
+    "ue": "u" + EHH_VOWEL,
+    "uen": "u" + EHH_VOWEL + "n",
+    "ie": "i" + EHH_VOWEL,
+    "ian": "i" + EHH_VOWEL + "n",
+    #
+    # Same
+    # "a": "a",
+    # "ai": "ai",
+    # "an": "an",
+    # "ang": "ang",
+    # "ao": "ao",
+    # "i": "i",
+    # "ia": "ia",
+    # "iang": "iang",
+    # "iao": "iao",
+    # "in": "in",
+    # "ing": "ing",
+    # "io": "io",
+    # "iong": "iong",
+    # "iu": "iu",
+    # "o": "o",
+    # "ong": "ong",
+    # "ou": "ou",
+    # "u": "u",
+    # "un": "un",
+    # "ua": "ua",
+    # "uai": "uai",
+    # "uan": "uan",
+    # "uang": "uang",
+    # "ui": "ui",
+    # "uo": "uo",
 }
 
 SYMBOL_MORPH_MAP = {
@@ -176,7 +194,7 @@ SYMBOL_MORPH_MAP = {
     "；": ";",
     "“": '"',
     "”": '"',
-    """: "'", """: "'",
+    '"': "'",
     "（": "(",
     "）": ")",
     "【": "[",
@@ -184,4 +202,8 @@ SYMBOL_MORPH_MAP = {
     "《": "<",
     "》": ">",
     "、": ",",
+    "」": "]",
+    "「": "[",
+    "』": "]",
+    "『": "[",
 }
