@@ -6,6 +6,12 @@
 # For example heibwzingb -> black whale (a bubble tea franchise)
 # NOTE In extreme cases, by having "w", "x" and "y" we can completely drop any whitespaces altogether even though it's not recommended
 
+# NOTE "o" is not hard o but a neutral vowel sound similar to "uh" in English
+# NOTE for hard o its "ou"
+# NOTE "er" is pronounced as "a" in "duh" in English
+# NOTE "eu" is pronounced as a buzzing vowel sound similar to the "er" sound in "her" but with lips rounded
+# NOTE "eui" is pronounced as a combination of "eu" + "i", it is the n(ü) in pinyin
+
 
 # Tones
 TONES = "bdjqv"
