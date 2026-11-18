@@ -160,7 +160,7 @@ SYLLABIC = ["hng", "hm", "ng", "m", "n"]
 
 # Characters whose reading is wrong or has no tone in pypinyin's own table
 CHARACTER_READINGS = {
-    "爠": "jù",
+    "爠": "qú",
 }
 
 # Readings pypinyin gets wrong. Keyed by (word, jieba part-of-speech tag).
