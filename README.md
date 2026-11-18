@@ -6,6 +6,12 @@ The name is its own spelling: 中 (pinyin zhōng) is `zhongb`, where the final
 A Latin spelling for Mandarin with one rule: **one combination of letters
 produces exactly one sound.**
 
+## Paper
+
+Wong, H. C. S. (2026). *Zhongb: A Phonetically Transparent, Reversible
+Romanization of Mandarin Chinese* [Preprint]. Zenodo.
+https://doi.org/10.5281/zenodo.18580823
+
 ## Letters
 
 | Letters | Job |

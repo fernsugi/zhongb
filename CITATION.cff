@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Zhongb, please cite the paper below."
+title: "Zhongb"
+type: software
+authors:
+  - family-names: "Wong"
+    given-names: "Hock Chuan Sugianto"
+repository-code: "https://github.com/fernsugi/zhongb"
+preferred-citation:
+  type: article
+  title: "Zhongb: A Phonetically Transparent, Reversible Romanization of Mandarin Chinese"
+  authors:
+    - family-names: "Wong"
+      given-names: "Hock Chuan Sugianto"
+  year: 2026
+  publisher:
+    name: "Zenodo"
+  doi: "10.5281/zenodo.18580823"
+  url: "https://doi.org/10.5281/zenodo.18580823"
+  notes: "Preprint"
