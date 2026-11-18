@@ -14,8 +14,9 @@ Get Unihan_Readings.txt from https://www.unicode.org/Public/UCD/latest/ucd/Uniha
     python check_readings.py Unihan_Readings.txt --write   # also rewrite
                                                            # character_readings.tsv
 
-character_readings.tsv holds Unihan's reading for every "wrong" character;
-morpher.py loads it on top of pypinyin. Rebuild lexicon.tsv after changing it.
+character_readings.tsv lists the readings of every "wrong" character:
+Unihan's first, then the other readings pypinyin has for it. morpher.py loads
+it on top of pypinyin. Rebuild lexicon.tsv after changing it.
 """
 
 import argparse
@@ -24,7 +25,7 @@ import os
 import re
 
 from pypinyin.constants import PINYIN_DICT
-from pypinyin.contrib.tone_convert import to_normal
+from pypinyin.contrib.tone_convert import to_normal, to_tone3
 
 READINGS_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "character_readings.tsv"
@@ -73,6 +74,10 @@ def compare(unihan):
         yield chr(codepoint), ours, theirs, verdict, STANDARD_FIELD in entry
 
 
+def has_tone(reading):
+    return not to_tone3(reading, neutral_tone_with_five=True).endswith("5")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("unihan", help="Path to Unihan_Readings.txt")
@@ -106,7 +111,14 @@ def main():
         with open(READINGS_PATH, "w", encoding="utf-8") as f:
             for character, _, theirs, verdict, _ in rows:
                 if verdict == "wrong" and to_normal(theirs) in syllables:
-                    f.write(f"{character}\t{theirs}\n")
+                    # A character can have several readings: keep the others,
+                    # except ones that only lack a tone mark
+                    others = [
+                        reading
+                        for reading in PINYIN_DICT[ord(character)].split(",")
+                        if reading != theirs and has_tone(reading)
+                    ]
+                    f.write(f"{character}\t{','.join([theirs] + others)}\n")
 
 
 if __name__ == "__main__":
