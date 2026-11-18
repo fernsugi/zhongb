@@ -206,14 +206,19 @@ def chinese_to_pinyin(word, tag=None):
     ]
 
 
-def process_text(text, tone_mark=True, silent=True, buzz=True, rank=False):
+def process_text(text, tone_mark=True, silent=True, buzz=True, rank=True):
     """Chinese text -> xhong.
 
-    With rank=True, a word that sounds the same as a more common word gets a
-    silent suffix after its last tone letter (see lexicon.py).
+    Standard xhong (the default) writes every syllable in full: sound, tone
+    letter, and a silent rank suffix when a more common character has the
+    same sound (see lexicon.py). That form converts back to Chinese exactly.
+
+    The suffix needs the full spelling before it, so leaving out tones or the
+    buzzing vowel leaves out the suffix too.
     """
     import jieba.posseg
 
+    rank = rank and tone_mark and silent and buzz
     ranks = {}
     if rank:
         from lexicon import load_ranks, rank_to_suffix
@@ -229,10 +234,12 @@ def process_text(text, tone_mark=True, silent=True, buzz=True, rank=False):
             morph_word(p, tone_mark, silent, buzz)
             for p in chinese_to_pinyin(token.word, token.flag)
         ]
-        word = join_syllables(syllables, tone_mark, silent, buzz)
-        if rank:
-            word += rank_to_suffix(ranks.get((token.word, word), 0))
-        morphed_sentence += word + " "
+        if rank and len(syllables) == len(token.word):
+            syllables = [
+                syllable + rank_to_suffix(ranks.get((character, syllable), 0))
+                for character, syllable in zip(token.word, syllables)
+            ]
+        morphed_sentence += join_syllables(syllables, tone_mark, silent, buzz) + " "
 
     # Remove spaces before symbols
     morphed_sentence = (
@@ -290,15 +297,12 @@ def parse_args():
         default=False,
     )
     parser.add_argument(
-        "--rank",
+        "--no-rank",
         action="store_true",
-        help="Mark words that sound like a more common word with a silent suffix",
+        help="Leave out the silent suffix that tells same-sounding characters apart",
         default=False,
     )
-    args = parser.parse_args()
-    if args.rank and (args.no_tone or args.no_silent or args.no_buzz):
-        parser.error("--rank needs the full spelling; drop the --no-* options")
-    return args
+    return parser.parse_args()
 
 
 def main():
@@ -311,7 +315,7 @@ def main():
         tone_mark=not args.no_tone,
         silent=not args.no_silent,
         buzz=not args.no_buzz,
-        rank=args.rank,
+        rank=not args.no_rank,
     )
 
     with open("result.txt", "w", encoding="utf-8") as f:

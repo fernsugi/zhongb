@@ -1,35 +1,36 @@
-"""xhong -> Chinese, for text written with `morpher.py --rank`.
+"""Standard xhong -> Chinese.
 
-Words the dictionary does not know (names, mostly) are left in xhong.
+Every syllable of standard xhong (sound, tone, rank suffix) stands for one
+character, so the text converts back exactly. Text written without the rank
+suffix still converts, but each syllable comes back as its most common
+character.
 """
 
 import argparse
 import re
 
-from lexicon import load_groups, load_unique_words, split_suffix
+from lexicon import WORD_RE, load_groups, split_word
 
 PUNCTUATION = {",": "，", ".": "。", "!": "！", "?": "？", ":": "：", ";": "；"}
-HAN = r"一-鿿"
+HAN = r"\u4e00-\u9fff"
 
 
 class Reverser:
     def __init__(self):
         self.groups = load_groups()
-        self.unique = load_unique_words()
 
     def word(self, xhong_word):
-        """One xhong word -> Chinese word, or None if it is not known."""
-        parts = split_suffix(xhong_word)
-        if not parts:
-            return None
-        spelling, rank = parts
-        if spelling in self.groups:
-            words = self.groups[spelling]
-            return words[rank] if rank < len(words) else None
-        return self.unique.get(spelling) if rank == 0 else None
+        """One xhong word -> Chinese, or None if a syllable is not known."""
+        characters = ""
+        for syllable, rank in split_word(xhong_word) or [("", 0)]:
+            group = self.groups.get(syllable, "")
+            if rank >= len(group):
+                return None
+            characters += group[rank]
+        return characters
 
     def text(self, text):
-        result = re.sub(r"[a-z]+", lambda m: self.word(m.group()) or m.group(), text)
+        result = WORD_RE.sub(lambda m: self.word(m.group()) or m.group(), text)
         # Chinese is written without spaces between words
         result = re.sub(rf"(?<=[{HAN}]) (?=[{HAN}])", "", result)
         result = re.sub(

@@ -7,7 +7,7 @@ import collections
 import unittest
 
 from pypinyin.constants import PINYIN_DICT
-from pypinyin.contrib.tone_convert import to_normal
+from pypinyin.contrib.tone_convert import to_normal, to_tone3
 
 import lexicon
 from const import TONES
@@ -17,6 +17,7 @@ from morpher import (
     join_syllables,
     morph_word,
     pinyin_to_sound,
+    process_text,
     read_syllable,
 )
 
@@ -132,49 +133,68 @@ class Examples(unittest.TestCase):
         self.assertEqual(morph_word("7"), "7")
 
 
-class HomophoneRanks(unittest.TestCase):
+class CharacterRanks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.groups = lexicon.load_groups()
+        cls.ranks = lexicon.load_ranks()
 
     def test_suffix_and_rank_convert_both_ways(self):
         self.assertEqual(
             [lexicon.rank_to_suffix(r) for r in (0, 1, 5, 6, 30, 31)],
             ["", "b", "v", "bb", "vv", "bbb"],
         )
-        for rank in range(500):
+        for rank in range(800):
             self.assertEqual(
                 lexicon.suffix_to_rank(lexicon.rank_to_suffix(rank)), rank
             )
 
-    def test_suffix_is_split_off_after_the_tone(self):
-        self.assertEqual(lexicon.split_suffix("thab"), ("thab", 0))
-        self.assertEqual(lexicon.split_suffix("thabd"), ("thab", 2))
-        self.assertEqual(lexicon.split_suffix("cyendliqb"), ("cyendliq", 1))
-        self.assertIsNone(lexicon.split_suffix("ABC"))
+    def test_word_splits_into_syllables_and_ranks(self):
+        self.assertEqual(lexicon.split_word("thab"), [("thab", 0)])
+        self.assertEqual(
+            lexicon.split_word("thabbmernv"), [("thab", 1), ("mernv", 0)]
+        )
+        self.assertEqual(
+            lexicon.split_word("sheuqbbiiq"), [("sheuq", 6), ("iiq", 0)]
+        )
+        self.assertIsNone(lexicon.split_word("ABC"))
+        self.assertIsNone(lexicon.split_word("thabxmernv"))
 
-    def test_every_ranked_word_has_its_own_spelling(self):
-        seen = {}
-        for spelling, words in self.groups.items():
-            self.assertGreater(len(words), 1, spelling)
-            self.assertEqual(len(set(words)), len(words), spelling)
-            for rank, word in enumerate(words):
-                written = spelling + lexicon.rank_to_suffix(rank)
-                self.assertNotIn(written, seen)
-                seen[written] = word
-                # and it reads back to the same word
-                base, read_rank = lexicon.split_suffix(written)
-                self.assertEqual(self.groups[base][read_rank], word)
+    def test_every_syllable_in_the_list_is_valid_xhong(self):
+        for syllable, characters in self.groups.items():
+            self.assertIsNotNone(read_syllable(syllable), syllable)
+            self.assertEqual(len(set(characters)), len(characters), syllable)
 
-    def test_spellings_in_the_list_are_valid_xhong(self):
-        units = _all_spellings(True, True, True)
-        for spelling in list(self.groups)[::50]:
-            self.assertEqual(_count_readings(spelling, units), 1, spelling)
+    def test_every_reading_of_every_character_has_a_rank(self):
+        for codepoint, readings in PINYIN_DICT.items():
+            for reading in readings.split(","):
+                syllable = morph_word(
+                    to_tone3(reading, v_to_u=False, neutral_tone_with_five=True)
+                )
+                if read_syllable(syllable):
+                    self.assertIn((chr(codepoint), syllable), self.ranks)
 
     def test_hand_picked_order(self):
-        self.assertEqual(self.groups["thab"][:3], ["他", "她", "它"])
-        self.assertEqual(self.groups["terv"], ["的", "地", "得"])
-        self.assertEqual(self.groups["cyendliq"][:2], ["权力", "权利"])
+        self.assertEqual(self.groups["thab"][:3], "他她它")
+        self.assertEqual(self.groups["terv"][:3], "的地得")
+
+    def test_standard_xhong_converts_back_to_chinese(self):
+        from unmorpher import Reverser
+
+        reverser = Reverser()
+        for text in [
+            "他说她的权利和它的权力不一样",
+            "慢慢地走",
+            "赫萝和罗伦斯一起旅行",
+            "学习汉语的策略",
+        ]:
+            xhong = process_text(text)
+            self.assertEqual(reverser.text(xhong).strip(), text, xhong)
+
+    def test_informal_levels_have_no_suffix(self):
+        self.assertEqual(process_text("她", rank=False).strip(), "thab")
+        self.assertEqual(process_text("她").strip(), "thabb")
+        self.assertEqual(process_text("她", tone_mark=False).strip(), "tha")
 
 
 if __name__ == "__main__":

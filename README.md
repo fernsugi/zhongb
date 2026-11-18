@@ -44,6 +44,45 @@ A syllable with no consonant starts with its glide: 一 `iib`, 五 `uuj`,
 
 The full table lives in `const.py`.
 
+## Three levels of writing
+
+Standard xhong is the dictionary form. Everyday writing can drop parts of it,
+the way any language is written more loosely in daily use; the standard form
+is always what the shorter ones come from.
+
+| Level | What is written | 她的权利 |
+|---|---|---|
+| Standard | sound + tone + rank suffix | `thabb terv cyendbliqd` |
+| No suffix | sound + tone | `thab terv cyendliq` |
+| No tone | sound only | `tha ter cyenli` |
+
+### The rank suffix
+
+Characters with the same sound are spelled the same. The standard form tells
+them apart with a silent suffix right after the syllable's tone letter. The
+most common character of each sound is written plainly; the others get `b`,
+`d`, `j`, `q`, `v`, then `bb`, `bd` and so on, in order of how common they are:
+
+| xhong | Character |
+|---|---|
+| `thab` | 他 |
+| `thabb` | 她 |
+| `thabd` | 它 |
+| `sheuq` | 是 |
+| `sheuqb` | 市 |
+| `sheuqd` | 事 |
+
+Tone letters never spell a sound, so the first one after a syllable is its
+tone and any that follow are the suffix. The sound does not change.
+
+Because every syllable then stands for exactly one character, standard xhong
+converts back to Chinese exactly.
+
+The order lives in `lexicon.tsv`, one line per syllable. It is frozen:
+reordering a line changes how existing characters are spelled.
+`lexicon_overrides.tsv` holds the hand-picked orders (的 地 得, 他 她 它) used
+when the list is rebuilt with `python lexicon.py build --force`.
+
 ## Usage
 
 ```bash
@@ -54,50 +93,26 @@ pip install -r requirements.txt
 python morpher.py -i text.txt
 ```
 
-The result is written to `result.txt`. Options:
+The result is written to `result.txt` in standard xhong. Options for the
+looser levels:
 
+- `--no-rank` leaves out the rank suffix
 - `--no-tone` leaves out all tone letters
 - `--no-silent` leaves out only the neutral tone letter
 - `--no-buzz` leaves out the buzzing vowel `eu`
+
+The suffix needs the full spelling in front of it, so the last three options
+leave it out as well.
 
 Without tone letters, syllables can run into each other (`tu` + `o` looks like
 `tuo`), so the converter puts a space wherever a joined word could be read two
 ways. A run of letters that is a whole syllable is that syllable.
 
-## Words that sound the same
-
-Words with the same sound get the same spelling. `--rank` tells them apart
-with a silent suffix after the last tone letter. The most common word of each
-group is written plainly; the others get `b`, `d`, `j`, `q`, `v`, then `bb`,
-`bd` and so on, in order of how common they are:
-
-| xhong | Word |
-|---|---|
-| `thab` | 他 |
-| `thabb` | 她 |
-| `thabd` | 它 |
-| `cyendliq` | 权力 |
-| `cyendliqb` | 权利 |
-
-Tone letters never spell a sound, so the first one after a syllable is the
-tone and any that follow are silent. The sound does not change.
-
-```bash
-python morpher.py -i text.txt --rank
-```
+To turn standard xhong back into Chinese (written to `reverse.txt`):
 
 ```bash
 python unmorpher.py -i result.txt
 ```
-
-`unmorpher.py` turns ranked xhong back into Chinese (`reverse.txt`). Words the
-dictionary does not know, mostly names, are left in xhong.
-
-The order lives in `lexicon.tsv`, one line per shared spelling. It is frozen:
-reordering a line changes how existing words are spelled, so add a new word at
-the end of its line. `lexicon_overrides.tsv` holds the hand-picked orders
-(的 地 得, 他 她 它) used when the list is rebuilt with
-`python lexicon.py build --force`.
 
 ## Checking the rule
 
@@ -107,7 +122,8 @@ python -m unittest test_xhong
 
 This converts every Mandarin syllable, reads each spelling back using only the
 table, and fails if any spelling could stand for two sounds. It also checks
-that every ranked word in `lexicon.tsv` has a spelling of its own.
+that every character has a rank and that standard xhong converts back to
+Chinese.
 
 `letter_analyze.py result.txt` prints the letter frequencies of a converted
 text.

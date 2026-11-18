@@ -1,13 +1,17 @@
-"""Homophone ranks: tells apart words that sound (and so are spelled) the same.
+"""Character ranks: the part of standard xhong that keeps it reversible.
 
-Words with the same xhong spelling are ordered by how common they are. The
-most common one is written plainly; the others get a silent suffix made of
-tone letters after the last tone letter:
+Characters with the same sound are spelled the same. Standard xhong tells
+them apart with a silent suffix made of tone letters, written right after the
+syllable's own tone letter. The most common character of each sound is
+written plainly; the others follow in order of how common they are:
 
-    thab 他    thabb 她    thabd 它
+    sheuq 是    sheuqb 事    sheuqd 市    sheuqj 式
 
-lexicon.tsv holds the frozen order for every spelling shared by two or more
-words. Rebuild it from scratch with:  python lexicon.py build --force
+Tone letters never spell a sound, so the first one after a syllable is its
+tone and any that follow are the suffix.
+
+lexicon.tsv holds the frozen order: one line per syllable, characters in rank
+order. Rebuild it from scratch with:  python lexicon.py build --force
 """
 
 import argparse
@@ -20,11 +24,12 @@ from const import TONES
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEXICON_PATH = os.path.join(HERE, "lexicon.tsv")
 OVERRIDES_PATH = os.path.join(HERE, "lexicon_overrides.tsv")
-CACHE_PATH = os.path.join(HERE, ".xhong_reverse_cache.tsv")
 
 HAN_RE = re.compile(r"^[一-鿿]+$")
-# The last syllable's tone letter, then the rank suffix
-WORD_RE = re.compile(rf"^([a-z]*?[{TONES}])([{TONES}]*)$")
+SOUND_LETTERS = "acefghiklmnoprstuyz"
+# One written syllable: sound letters, tone letter, rank suffix
+SYLLABLE_RE = re.compile(rf"([{SOUND_LETTERS}]+[{TONES}])([{TONES}]*)")
+WORD_RE = re.compile(rf"(?:[{SOUND_LETTERS}]+[{TONES}]+)+")
 
 
 # --- suffix <-> rank ---------------------------------------------------------
@@ -46,44 +51,39 @@ def suffix_to_rank(suffix):
     return rank
 
 
-def split_suffix(xhong_word):
-    """"thabd" -> ("thab", 2). None if it is not a toned xhong word."""
-    match = WORD_RE.match(xhong_word)
-    if not match:
+def split_word(xhong_word):
+    """"thabbmernv" -> [("thab", 1), ("mernv", 0)]. None if not standard xhong."""
+    if not WORD_RE.fullmatch(xhong_word):
         return None
-    return match.group(1), suffix_to_rank(match.group(2))
+    return [
+        (syllable, suffix_to_rank(suffix))
+        for syllable, suffix in SYLLABLE_RE.findall(xhong_word)
+    ]
 
 
 # --- reading the lexicon -----------------------------------------------------
 
 
 def load_groups(path=LEXICON_PATH):
-    """spelling -> words in rank order."""
+    """syllable -> its characters in rank order."""
     groups = {}
     with open(path, encoding="utf-8") as f:
         for line in f:
-            spelling, words = line.rstrip("\n").split("\t")
-            groups[spelling] = words.split(" ")
+            syllable, characters = line.rstrip("\n").split("\t")
+            groups[syllable] = characters
     return groups
 
 
 def load_ranks(path=LEXICON_PATH):
-    """(word, spelling) -> rank, for every word that shares its spelling."""
+    """(character, syllable) -> rank."""
     return {
-        (word, spelling): rank
-        for spelling, words in load_groups(path).items()
-        for rank, word in enumerate(words)
+        (character, syllable): rank
+        for syllable, characters in load_groups(path).items()
+        for rank, character in enumerate(characters)
     }
 
 
 # --- building it -------------------------------------------------------------
-
-
-def spell_word(word):
-    """Chinese word -> xhong with every tone written."""
-    from morpher import chinese_to_pinyin, morph_word
-
-    return "".join(morph_word(p) for p in chinese_to_pinyin(word))
 
 
 def dictionary_words():
@@ -98,16 +98,39 @@ def dictionary_words():
                 yield word, int(frequency)
 
 
-def spell_dictionary():
-    """spelling -> [(frequency, word), ...] for the whole dictionary."""
-    by_spelling = collections.defaultdict(list)
+def count_readings():
+    """syllable -> {character: how often it is read that way}.
+
+    Counts come from running every dictionary word through the converter, so
+    a character is counted under the reading it really has in each word.
+    Every other reading pypinyin knows is added with a count of zero.
+    """
+    from pypinyin.constants import PINYIN_DICT
+    from pypinyin.contrib.tone_convert import to_tone3
+
+    from morpher import chinese_to_pinyin, morph_word
+
+    counts = collections.defaultdict(collections.Counter)
     for word, frequency in dictionary_words():
-        by_spelling[spell_word(word)].append((frequency, word))
-    return by_spelling
+        readings = chinese_to_pinyin(word)
+        if len(readings) == len(word):
+            for character, reading in zip(word, readings):
+                syllable = morph_word(reading)
+                # Skip the few characters pypinyin has no reading for
+                if SYLLABLE_RE.fullmatch(syllable):
+                    counts[syllable][character] += frequency
+    for codepoint, readings in PINYIN_DICT.items():
+        for reading in readings.split(","):
+            syllable = morph_word(
+                to_tone3(reading, v_to_u=False, neutral_tone_with_five=True)
+            )
+            if SYLLABLE_RE.fullmatch(syllable):
+                counts[syllable][chr(codepoint)] += 0
+    return counts
 
 
 def load_overrides(path=OVERRIDES_PATH):
-    """spelling -> words that must come first, in this order."""
+    """syllable -> characters that must come first, in this order."""
     overrides = {}
     if not os.path.exists(path):
         return overrides
@@ -115,51 +138,27 @@ def load_overrides(path=OVERRIDES_PATH):
         for line in f:
             line = line.split("#")[0].strip()
             if line:
-                spelling, words = line.split("\t")
-                overrides[spelling] = words.split(" ")
+                syllable, characters = line.split("\t")
+                overrides[syllable] = characters.replace(" ", "")
     return overrides
 
 
 def build(path=LEXICON_PATH):
-    by_spelling = spell_dictionary()
+    counts = count_readings()
     overrides = load_overrides()
     with open(path, "w", encoding="utf-8") as f:
-        for spelling in sorted(set(by_spelling) | set(overrides)):
-            first = overrides.get(spelling, [])
-            # Most frequent first; the word itself breaks ties
-            rest = [
-                word
-                for _, word in sorted(
-                    by_spelling.get(spelling, []), key=lambda e: (-e[0], e[1])
-                )
-                if word not in first
-            ]
-            words = first + rest
-            if len(words) > 1:
-                f.write(f"{spelling}\t{' '.join(words)}\n")
-    return by_spelling
-
-
-# --- xhong -> Chinese --------------------------------------------------------
-
-
-def load_unique_words():
-    """spelling -> word for dictionary words whose spelling nobody shares.
-
-    Spelling the whole dictionary takes a while, so the result is cached.
-    """
-    if not os.path.exists(CACHE_PATH):
-        shared = load_groups()
-        with open(CACHE_PATH, "w", encoding="utf-8") as f:
-            for spelling, entries in spell_dictionary().items():
-                if spelling not in shared and len(entries) == 1:
-                    f.write(f"{spelling}\t{entries[0][1]}\n")
-    with open(CACHE_PATH, encoding="utf-8") as f:
-        return dict(line.rstrip("\n").split("\t") for line in f)
+        for syllable in sorted(set(counts) | set(overrides)):
+            first = overrides.get(syllable, "")
+            # Most frequent first; the character itself breaks ties
+            rest = sorted(
+                (c for c in counts.get(syllable, {}) if c not in first),
+                key=lambda c: (-counts[syllable][c], c),
+            )
+            f.write(f"{syllable}\t{first}{''.join(rest)}\n")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Homophone rank list for xhong.")
+    parser = argparse.ArgumentParser(description="Character rank list for xhong.")
     parser.add_argument("command", choices=["build"])
     parser.add_argument(
         "--force",
@@ -170,5 +169,3 @@ if __name__ == "__main__":
     if os.path.exists(LEXICON_PATH) and not args.force:
         parser.error("lexicon.tsv already exists; pass --force to rebuild it")
     build()
-    if os.path.exists(CACHE_PATH):
-        os.remove(CACHE_PATH)
