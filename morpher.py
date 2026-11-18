@@ -1,4 +1,4 @@
-"""Chinese -> xhong."""
+"""Chinese -> zhongb."""
 
 import argparse
 import dataclasses
@@ -47,7 +47,7 @@ load_single_dict({ord(c): r for c, r in load_tsv(CHARACTER_READINGS_PATH).items(
 
 @dataclasses.dataclass(frozen=True)
 class Options:
-    """Which parts of a syllable get written. The default is standard xhong."""
+    """Which parts of a syllable get written. The default is standard zhongb."""
 
     tone: bool = True  # tone letters
     neutral: bool = True  # the neutral tone letter
@@ -106,11 +106,11 @@ def pinyin_to_sound(syllable):
     return (initial, FULL_FINALS.get(final, final))
 
 
-# --- sound -> xhong --------------------------------------------------------
+# --- sound -> zhongb --------------------------------------------------------
 
 
 def spell_sound(initial, final, buzz=True):
-    """(initial, final) -> toneless xhong spelling. KeyError if unknown."""
+    """(initial, final) -> toneless zhongb spelling. KeyError if unknown."""
     if not initial:
         return final if final in SYLLABIC else ZERO_INITIAL_SPELLING[final]
     if final == BUZZ and not buzz:
@@ -125,7 +125,7 @@ def spell_tone(tone, options=STANDARD):
 
 
 def morph_syllable(syllable, options=STANDARD):
-    """Pinyin syllable with tone digit ("zhong1") -> xhong ("zhongb").
+    """Pinyin syllable with tone digit ("zhong1") -> zhongb ("zhongb").
 
     Returns None for anything that is not a pinyin syllable. The rank suffix
     belongs to a character, not a sound, and is added in morph_word.
@@ -140,7 +140,7 @@ def morph_syllable(syllable, options=STANDARD):
     return body + spell_tone(match.group(2), options)
 
 
-# --- xhong -> sound (the reading direction, used to check the rule) --------
+# --- zhongb -> sound (the reading direction, used to check the rule) --------
 
 # z / c / s each spell two initials; read_syllable picks by the next letter
 _SPELLING_TO_INITIAL = {
@@ -153,14 +153,14 @@ _SPELLING_TO_ZERO_FINAL = {v: k for k, v in ZERO_INITIAL_SPELLING.items()}
 _INITIAL_SPELLINGS_BY_LENGTH = sorted(_SPELLING_TO_INITIAL, key=len, reverse=True)
 
 
-def read_syllable(xhong):
-    """Toned xhong syllable -> (initial, final, tone digit), using only the table.
+def read_syllable(zhongb):
+    """Toned zhongb syllable -> (initial, final, tone digit), using only the table.
 
     Returns None if the spelling is not a valid syllable.
     """
-    if len(xhong) < 2 or xhong[-1] not in TONES:
+    if len(zhongb) < 2 or zhongb[-1] not in TONES:
         return None
-    body, tone = xhong[:-1], str(TONES.index(xhong[-1]) + 1)
+    body, tone = zhongb[:-1], str(TONES.index(zhongb[-1]) + 1)
     if body in SYLLABIC:
         return ("", body, tone)
     if body in _SPELLING_TO_ZERO_FINAL:
@@ -281,7 +281,7 @@ def _ranks():
 
 
 def morph_word(word, tag=None, options=STANDARD):
-    """Chinese word -> xhong word, or None if a character has no reading."""
+    """Chinese word -> zhongb word, or None if a character has no reading."""
     syllables = [morph_syllable(p, options) for p in chinese_to_pinyin(word, tag)]
     if len(syllables) != len(word) or None in syllables:
         return None
@@ -330,7 +330,7 @@ def _pieces(text, options):
         elif kind == "space":
             yield (value, SPACE)
         elif kind == "latin":
-            # A capital first letter tells it apart from xhong
+            # A capital first letter tells it apart from zhongb
             yield (value[0].upper() + value[1:], LATIN)
         else:
             mark = PUNCTUATION.get(value, value)
@@ -338,7 +338,7 @@ def _pieces(text, options):
 
 
 def process_text(text, options=STANDARD):
-    """Chinese text -> xhong.
+    """Chinese text -> zhongb.
 
     Spaces are added between words and around marks. So that unmorpher.py can
     tell them from spaces of the original text, an original run of spaces
@@ -362,7 +362,7 @@ def process_text(text, options=STANDARD):
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Convert Chinese text to xhong.")
+    parser = argparse.ArgumentParser(description="Convert Chinese text to zhongb.")
     parser.add_argument(
         "--input", "-i", type=str, required=True, help="Input text file path"
     )

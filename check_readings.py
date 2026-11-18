@@ -1,6 +1,6 @@
 """Check the pinyin library's character readings against Unicode's.
 
-xhong gets its sounds from pypinyin. This compares pypinyin's first reading
+zhongb gets its sounds from pypinyin. This compares pypinyin's first reading
 of every character with the Unihan database and sorts the differences into:
 
   wrong      pypinyin's reading appears in none of Unihan's Mandarin fields

@@ -1,6 +1,6 @@
-"""Character ranks: the part of standard xhong that keeps it reversible.
+"""Character ranks: the part of standard zhongb that keeps it reversible.
 
-Characters with the same sound are spelled the same. Standard xhong tells
+Characters with the same sound are spelled the same. Standard zhongb tells
 them apart with a silent suffix made of tone letters, written right after the
 syllable's own tone letter. The most common character of each sound is
 written plainly; the others follow in order of how common they are:
@@ -50,13 +50,13 @@ def suffix_to_rank(suffix):
     return rank
 
 
-def split_word(xhong_word):
-    """"thabbmernv" -> [("thab", 1), ("mernv", 0)]. None if not standard xhong."""
-    if not WORD_RE.fullmatch(xhong_word):
+def split_word(zhongb_word):
+    """"thabbmernv" -> [("thab", 1), ("mernv", 0)]. None if not standard zhongb."""
+    if not WORD_RE.fullmatch(zhongb_word):
         return None
     return [
         (syllable, suffix_to_rank(suffix))
-        for syllable, suffix in SYLLABLE_RE.findall(xhong_word)
+        for syllable, suffix in SYLLABLE_RE.findall(zhongb_word)
     ]
 
 
@@ -158,7 +158,7 @@ def build(path=LEXICON_PATH):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Character rank list for xhong.")
+    parser = argparse.ArgumentParser(description="Character rank list for zhongb.")
     parser.add_argument("command", choices=["build"])
     parser.add_argument(
         "--force",

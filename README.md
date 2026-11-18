@@ -1,4 +1,7 @@
-# xhong
+# Zhongb
+
+The name is its own spelling: 中 (pinyin zhōng) is `zhongb`, where the final
+`b` marks tone 1.
 
 A Latin spelling for Mandarin with one rule: **one combination of letters
 produces exactly one sound.**
@@ -16,7 +19,7 @@ Everything else is separated by a space.
 
 ## Sounds
 
-Initials (pinyin → xhong):
+Initials (pinyin → zhongb):
 
 | b | p | m | f | d | t | n | l | g | k | h |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -30,7 +33,7 @@ Initials (pinyin → xhong):
 
 Vowels that differ from pinyin:
 
-| xhong | Sound | Pinyin | Example |
+| zhongb | Sound | Pinyin | Example |
 |---|---|---|---|
 | `er` | neutral "uh" | e, en, eng | 的 `terv`, 很 `hernj` |
 | `err` | | er | 二 `errq` |
@@ -46,7 +49,7 @@ The full table lives in `const.py`.
 
 ## Three levels of writing
 
-Standard xhong is the dictionary form. Everyday writing can drop parts of it,
+Standard zhongb is the dictionary form. Everyday writing can drop parts of it,
 the way any language is written more loosely in daily use; the standard form
 is always what the shorter ones come from.
 
@@ -63,7 +66,7 @@ them apart with a silent suffix right after the syllable's tone letter. The
 most common character of each sound is written plainly; the others get `b`,
 `d`, `j`, `q`, `v`, then `bb`, `bd` and so on, in order of how common they are:
 
-| xhong | Character |
+| zhongb | Character |
 |---|---|
 | `thab` | 他 |
 | `thabb` | 她 |
@@ -75,7 +78,7 @@ most common character of each sound is written plainly; the others get `b`,
 Tone letters never spell a sound, so the first one after a syllable is its
 tone and any that follow are the suffix. The sound does not change.
 
-Because every syllable then stands for exactly one character, standard xhong
+Because every syllable then stands for exactly one character, standard zhongb
 converts back to Chinese exactly.
 
 The order lives in `lexicon.tsv`, one line per syllable. It is frozen:
@@ -93,7 +96,7 @@ pip install -r requirements.txt
 python morpher.py -i text.txt
 ```
 
-The result is written to `result.txt` in standard xhong. Options for the
+The result is written to `result.txt` in standard zhongb. Options for the
 looser levels:
 
 - `--no-rank` leaves out the rank suffix
@@ -108,7 +111,7 @@ Without tone letters, syllables can run into each other (`tu` + `o` looks like
 `tuo`), so the converter puts a space wherever a joined word could be read two
 ways. A run of letters that is a whole syllable is that syllable.
 
-To turn standard xhong back into Chinese (written to `reverse.txt`):
+To turn standard zhongb back into Chinese (written to `reverse.txt`):
 
 ```bash
 python unmorpher.py -i result.txt
@@ -116,15 +119,15 @@ python unmorpher.py -i result.txt
 
 ## Punctuation and spacing
 
-Each Chinese mark has its own xhong mark, so punctuation converts back too:
+Each Chinese mark has its own zhongb mark, so punctuation converts back too:
 
 | Chinese | ， | 。 | ！ | ？ | ： | ； | 、 | （ ） | 「 」 | 『 』 | 《 》 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| xhong | `,` | `.` | `!` | `?` | `:` | `;` | `/` | `( )` | `[ ]` | `{ }` | `< >` |
+| zhongb | `,` | `.` | `!` | `?` | `:` | `;` | `/` | `( )` | `[ ]` | `{ }` | `< >` |
 
 Any other mark (…, —, ·, 【】, “”) is written as it is. A Latin word
 gets a capital first letter (`email` → `Email`) so it cannot be mistaken for
-xhong.
+zhongb.
 
 Words are separated by one space; closing marks sit against the word before
 them and opening marks against the word after them. Line breaks are kept.
@@ -136,17 +139,17 @@ capital first letter.
 ## Checking the rule
 
 ```bash
-python -m unittest test_xhong
+python -m unittest test_zhongb
 ```
 
 This converts every Mandarin syllable, reads each spelling back using only the
 table, and fails if any spelling could stand for two sounds. It also checks
-that every character has a rank and that standard xhong converts back to
+that every character has a rank and that standard zhongb converts back to
 Chinese.
 
 ## Checking the readings
 
-xhong takes its sounds from the pypinyin library, which gets some readings
+zhongb takes its sounds from the pypinyin library, which gets some readings
 wrong. Corrections are kept in three places, and the converter applies all of
 them:
 

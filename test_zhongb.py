@@ -1,8 +1,8 @@
-"""Checks the one rule of xhong: one spelling produces exactly one sound.
+"""Checks the one rule of zhongb: one spelling produces exactly one sound.
 
-Also checks that standard xhong converts back to the same Chinese text.
+Also checks that standard zhongb converts back to the same Chinese text.
 
-Run with:  python -m unittest test_xhong
+Run with:  python -m unittest test_zhongb
 """
 
 import collections
@@ -135,8 +135,8 @@ class Syllables(unittest.TestCase):
             "fo2": "fuod",
             "bo1": "puob",
         }
-        for pinyin, xhong in examples.items():
-            self.assertEqual(morph_syllable(pinyin), xhong, pinyin)
+        for pinyin, zhongb in examples.items():
+            self.assertEqual(morph_syllable(pinyin), zhongb, pinyin)
 
     def test_no_buzz_only_drops_the_buzzing_vowel(self):
         self.assertEqual(morph_syllable("zi4", NO_BUZZ), "zq")
@@ -175,7 +175,7 @@ class CharacterRanks(unittest.TestCase):
         self.assertIsNone(lexicon.split_word("ABC"))
         self.assertIsNone(lexicon.split_word("thabxmernv"))
 
-    def test_every_syllable_in_the_list_is_valid_xhong(self):
+    def test_every_syllable_in_the_list_is_valid_zhongb(self):
         for syllable, characters in self.groups.items():
             self.assertIsNotNone(read_syllable(syllable), syllable)
             self.assertEqual(len(set(characters)), len(characters), syllable)
@@ -197,7 +197,7 @@ class CharacterRanks(unittest.TestCase):
 
     def test_reading_depends_on_the_kind_of_word(self):
         plain = Options(rank=False)
-        for text, xhong in {
+        for text, zhongb in {
             "很长": "hernj changd",
             "长大": "zhangjtaq",
             "慢慢地走": "manqmanq terv zouj",
@@ -208,7 +208,7 @@ class CharacterRanks(unittest.TestCase):
             "看著": "khanqzherv",
             "名著": "mingdzhuq",
         }.items():
-            self.assertEqual(process_text(text, plain), xhong, text)
+            self.assertEqual(process_text(text, plain), zhongb, text)
 
     def test_levels(self):
         self.assertEqual(morph_word("她们"), "thabbmernv")
@@ -223,10 +223,10 @@ class RoundTrip(unittest.TestCase):
     def setUpClass(cls):
         cls.reverser = Reverser()
 
-    def assertRoundTrip(self, chinese, xhong=None):
+    def assertRoundTrip(self, chinese, zhongb=None):
         converted = process_text(chinese)
-        if xhong is not None:
-            self.assertEqual(converted, xhong)
+        if zhongb is not None:
+            self.assertEqual(converted, zhongb)
         self.assertEqual(self.reverser.text(converted), chinese, converted)
 
     def test_words(self):

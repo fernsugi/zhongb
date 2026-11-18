@@ -1,6 +1,6 @@
-"""Standard xhong -> Chinese.
+"""Standard zhongb -> Chinese.
 
-Every syllable of standard xhong (sound, tone, rank suffix) stands for one
+Every syllable of standard zhongb (sound, tone, rank suffix) stands for one
 character, so the text converts back exactly. Text written without the rank
 suffix still converts, but each syllable comes back as its most common
 character.
@@ -12,7 +12,7 @@ import re
 from const import PUNCTUATION
 from lexicon import load_groups, split_word
 
-CHINESE_MARK = {xhong: chinese for chinese, xhong in PUNCTUATION.items()}
+CHINESE_MARK = {zhongb: chinese for chinese, zhongb in PUNCTUATION.items()}
 TEXT_RE = re.compile(
     r"(?P<word>[a-z]+)"
     r"|(?P<space> +)"
@@ -27,10 +27,10 @@ class Reverser:
     def __init__(self):
         self.groups = load_groups()
 
-    def word(self, xhong_word):
-        """One xhong word -> Chinese, or None if it is not standard xhong."""
+    def word(self, zhongb_word):
+        """One zhongb word -> Chinese, or None if it is not standard zhongb."""
         characters = ""
-        for syllable, rank in split_word(xhong_word) or [("", 0)]:
+        for syllable, rank in split_word(zhongb_word) or [("", 0)]:
             group = self.groups.get(syllable, "")
             if rank >= len(group):
                 return None
@@ -52,7 +52,7 @@ class Reverser:
                 yield (CHINESE_MARK.get(value, value), value in CHINESE_MARK)
 
     def text(self, text):
-        """xhong text -> Chinese text.
+        """zhongb text -> Chinese text.
 
         morpher.py wrote one extra space wherever spaces touch converted
         text, so one space is taken back out of every such run.
@@ -70,9 +70,9 @@ class Reverser:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert xhong back to Chinese.")
+    parser = argparse.ArgumentParser(description="Convert zhongb back to Chinese.")
     parser.add_argument(
-        "--input", "-i", type=str, required=True, help="Input xhong file path"
+        "--input", "-i", type=str, required=True, help="Input zhongb file path"
     )
     parser.add_argument(
         "--output", "-o", type=str, default="reverse.txt", help="Output file path"

@@ -1,7 +1,7 @@
-# xhong spelling table.
+# zhongb spelling table.
 #
 # The one rule: one combination of letters produces exactly one sound.
-# test_xhong.py enforces it for every Mandarin syllable.
+# test_zhongb.py enforces it for every Mandarin syllable.
 #
 # Letters
 #   a c e f g h i k l m n o p r s t u y z   spell sounds
@@ -206,7 +206,7 @@ READING_OVERRIDES = {
 # known to pypinyin and keep their reading.
 ZHE_PARTICLE = ("著", "zhe5")
 
-# Chinese punctuation -> xhong. Every mark has its own spelling so the text
+# Chinese punctuation -> zhongb. Every mark has its own spelling so the text
 # converts back exactly; marks that are not listed are written as they are.
 # The same ASCII mark in a Chinese text is treated as its Chinese twin.
 PUNCTUATION = {
@@ -227,7 +227,7 @@ PUNCTUATION = {
     "》": ">",
 }
 
-# How the xhong marks sit next to words: opening marks hug the word after
+# How the zhongb marks sit next to words: opening marks hug the word after
 # them, closing marks hug the word before them.
 OPENING_MARKS = "([{<"
 CLOSING_MARKS = ",.!?:;/)]}>"
