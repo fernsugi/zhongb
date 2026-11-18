@@ -14,7 +14,8 @@ Get Unihan_Readings.txt from https://www.unicode.org/Public/UCD/latest/ucd/Uniha
     python check_readings.py Unihan_Readings.txt --write   # also rewrite
                                                            # character_readings.tsv
 
-character_readings.tsv lists the readings of every "wrong" character:
+character_readings.tsv lists the readings of every "wrong" character, and of
+the "different" ones named in PREFER_UNIHAN:
 Unihan's first, then the other readings pypinyin has for it. morpher.py loads
 it on top of pypinyin. Rebuild lexicon.tsv after changing it.
 """
@@ -34,6 +35,11 @@ READINGS_PATH = os.path.join(
 FIELDS = ("kMandarin", "kTGHZ2013", "kXHC1983", "kHanyuPinlu", "kHanyuPinyin")
 # 通用规范汉字表, the 8,105 characters of standard modern Chinese
 STANDARD_FIELD = "kTGHZ2013"
+# "Different" characters where Unihan's first reading is the everyday one
+# and pypinyin's is the rare one. Picked by hand.
+PREFER_UNIHAN = set(
+    "似谁匙仔伽傀哮脊椎澎框诘辗遛甸茸萎跄踉谩摒拽杠肋聒剌嗲哇嗦掺孱珩芎菟豉沤擘"
+)
 
 
 def load_unihan(path):
@@ -110,7 +116,10 @@ def main():
         }
         with open(READINGS_PATH, "w", encoding="utf-8") as f:
             for character, _, theirs, verdict, _ in rows:
-                if verdict == "wrong" and to_normal(theirs) in syllables:
+                corrected = verdict == "wrong" or (
+                    verdict == "different" and character in PREFER_UNIHAN
+                )
+                if corrected and to_normal(theirs) in syllables:
                     # A character can have several readings: keep the others,
                     # except ones that only lack a tone mark
                     others = [

@@ -146,11 +146,21 @@ Chinese.
 
 ## Checking the readings
 
-xhong takes its sounds from the pypinyin library, which has some characters
-wrong or without a tone. `check_readings.py` compares every character with
-Unicode's own reading table and writes the corrections to
-`character_readings.tsv`, which the converter loads. See the top of that
-script for how to run it.
+xhong takes its sounds from the pypinyin library, which gets some readings
+wrong. Corrections are kept in three places, and the converter applies all of
+them:
+
+| Where | What | Made by |
+|---|---|---|
+| `character_readings.tsv` | characters with a wrong or toneless reading | `check_readings.py`, from Unicode's reading table |
+| `word_readings.tsv` | words whose characters take another reading (全长, 着实) | `check_words.py`, from the CC-CEDICT dictionary |
+| `READING_OVERRIDES` in `const.py` | single characters read by the kind of word they are (长 as an adjective is cháng) | by hand |
+
+See the top of each script for how to run it. `word_readings.tsv` is derived
+from CC-CEDICT and carries its CC BY-SA 4.0 licence.
+
+A character with several readings is listed in `lexicon.tsv` once for each,
+so every reading converts back to the same character.
 
 `letter_analyze.py result.txt` prints the letter frequencies of a converted
 text.

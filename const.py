@@ -158,12 +158,53 @@ ZERO_INITIAL_SPELLING = {
 # Interjections that are a bare consonant (嗯 呣 哼); spelled as they are
 SYLLABIC = ["hng", "hm", "ng", "m", "n"]
 
-# Readings pypinyin gets wrong. Keyed by (word, jieba part-of-speech tag).
-# 地 and 得 as particles are both said "de".
+# Single characters whose reading depends on what kind of word they are.
+# Keyed by (word, jieba part-of-speech tag): a adjective, d adverb, n noun,
+# q measure word, m number, v verb, u* particle. Only the readings pypinyin
+# does not already give are listed. Whole words go in word_readings.tsv.
 READING_OVERRIDES = {
+    # Particles, all said "de" / "zhe"
     ("地", "uv"): ["de5"],
     ("得", "ud"): ["de5"],
+    ("著", "uz"): ["zhe5"],
+    ("著", "n"): ["zhe5"],
+    ("著", "v"): ["zhe5"],
+    # Adjective or adverb reading
+    ("长", "a"): ["chang2"],
+    ("重", "d"): ["chong2"],
+    ("干", "a"): ["gan1"],
+    ("散", "a"): ["san3"],
+    # Verb reading
+    ("还", "v"): ["huan2"],
+    ("为", "v"): ["wei2"],
+    ("教", "v"): ["jiao1"],
+    ("量", "v"): ["liang2"],
+    ("种", "v"): ["zhong4"],
+    ("数", "v"): ["shu3"],
+    ("处", "v"): ["chu3"],
+    ("中", "v"): ["zhong4"],
+    ("弹", "v"): ["tan2"],
+    ("嚼", "v"): ["jiao2"],
+    ("钉", "v"): ["ding4"],
+    ("缝", "v"): ["feng2"],
+    ("铺", "v"): ["pu1"],
+    ("扇", "v"): ["shan1"],
+    ("恶", "v"): ["wu4"],
+    # Noun or measure-word reading
+    ("只", "q"): ["zhi1"],
+    ("只", "m"): ["zhi1"],
+    ("行", "q"): ["hang2"],
+    ("卷", "q"): ["juan4"],
+    ("卷", "n"): ["juan4"],
+    ("觉", "n"): ["jiao4"],
+    ("传", "n"): ["zhuan4"],
+    ("曲", "n"): ["qu3"],
 }
+
+# In text converted from traditional characters 著 stands for the particle 着
+# at the end of a verb (看著). Words that really end in 著 (名著, 显著) are
+# known to pypinyin and keep their reading.
+ZHE_PARTICLE = ("著", "zhe5")
 
 # Chinese punctuation -> xhong. Every mark has its own spelling so the text
 # converts back exactly; marks that are not listed are written as they are.

@@ -8,7 +8,7 @@ import re
 
 import jieba.posseg
 from pypinyin import Style, load_single_dict, pinyin
-from pypinyin.constants import PINYIN_DICT
+from pypinyin.constants import PHRASES_DICT, PINYIN_DICT
 from pypinyin.contrib.tone_convert import to_tone3
 
 from const import (
@@ -24,21 +24,25 @@ from const import (
     SYLLABIC,
     TONES,
     ZERO_INITIAL_SPELLING,
+    ZHE_PARTICLE,
 )
 from lexicon import load_ranks, rank_to_suffix
 
-# Readings that correct pypinyin's own table, see check_readings.py
-READINGS_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "character_readings.tsv"
-)
+HERE = os.path.dirname(os.path.abspath(__file__))
+# Corrections to pypinyin, see check_readings.py and check_words.py
+CHARACTER_READINGS_PATH = os.path.join(HERE, "character_readings.tsv")
+WORD_READINGS_PATH = os.path.join(HERE, "word_readings.tsv")
 
 
-def load_character_readings(path=READINGS_PATH):
+def load_tsv(path):
+    """Two-column file -> dict. Lines starting with # are comments."""
     with open(path, encoding="utf-8") as f:
-        return dict(line.rstrip("\n").split("\t") for line in f)
+        return dict(
+            line.rstrip("\n").split("\t") for line in f if not line.startswith("#")
+        )
 
 
-load_single_dict({ord(c): r for c, r in load_character_readings().items()})
+load_single_dict({ord(c): r for c, r in load_tsv(CHARACTER_READINGS_PATH).items()})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -239,15 +243,36 @@ def join_syllables(syllables, options=STANDARD):
 # --- words -----------------------------------------------------------------
 
 
-def chinese_to_pinyin(word, tag=None):
-    """Chinese word -> pinyin syllables with tone digits."""
-    override = READING_OVERRIDES.get((word, tag))
-    if override:
-        return override
+def library_pinyin(word):
+    """Chinese word -> pinyin syllables with tone digits, as pypinyin has it."""
     return [
         item[0]
         for item in pinyin(word, style=Style.TONE3, neutral_tone_with_five=True)
     ]
+
+
+@functools.lru_cache(maxsize=None)
+def _word_readings():
+    return {
+        word: reading.split(" ")
+        for word, reading in load_tsv(WORD_READINGS_PATH).items()
+    }
+
+
+def chinese_to_pinyin(word, tag=None):
+    """Chinese word -> pinyin syllables with tone digits.
+
+    Our own corrections come first: the reading for this kind of word, then
+    the reading for this whole word, then what pypinyin says.
+    """
+    override = READING_OVERRIDES.get((word, tag)) or _word_readings().get(word)
+    if override:
+        return override
+    reading = library_pinyin(word)
+    character, particle = ZHE_PARTICLE
+    if len(word) > 1 and word.endswith(character) and word not in PHRASES_DICT:
+        reading[-1] = particle
+    return reading
 
 
 @functools.lru_cache(maxsize=None)

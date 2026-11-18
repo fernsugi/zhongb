@@ -195,6 +195,21 @@ class CharacterRanks(unittest.TestCase):
         self.assertEqual(morph_word("颇", options=NO_RANK), "phuob")
         self.assertEqual(morph_word("砝", options=NO_RANK), "faj")
 
+    def test_reading_depends_on_the_kind_of_word(self):
+        plain = Options(rank=False)
+        for text, xhong in {
+            "很长": "hernj changd",
+            "长大": "zhangjtaq",
+            "慢慢地走": "manqmanq terv zouj",
+            "土地": "thujtiq",
+            "全长": "cyendchangd",
+            "看似": "khanqseuq",
+            "着实": "zhuodsheud",
+            "看著": "khanqzherv",
+            "名著": "mingdzhuq",
+        }.items():
+            self.assertEqual(process_text(text, plain), xhong, text)
+
     def test_levels(self):
         self.assertEqual(morph_word("她们"), "thabbmernv")
         self.assertEqual(morph_word("她们", options=NO_RANK), "thabmernv")
