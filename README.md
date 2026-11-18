@@ -64,6 +64,41 @@ Without tone letters, syllables can run into each other (`tu` + `o` looks like
 `tuo`), so the converter puts a space wherever a joined word could be read two
 ways. A run of letters that is a whole syllable is that syllable.
 
+## Words that sound the same
+
+Words with the same sound get the same spelling. `--rank` tells them apart
+with a silent suffix after the last tone letter. The most common word of each
+group is written plainly; the others get `b`, `d`, `j`, `q`, `v`, then `bb`,
+`bd` and so on, in order of how common they are:
+
+| xhong | Word |
+|---|---|
+| `thab` | 他 |
+| `thabb` | 她 |
+| `thabd` | 它 |
+| `cyendliq` | 权力 |
+| `cyendliqb` | 权利 |
+
+Tone letters never spell a sound, so the first one after a syllable is the
+tone and any that follow are silent. The sound does not change.
+
+```bash
+python morpher.py -i text.txt --rank
+```
+
+```bash
+python unmorpher.py -i result.txt
+```
+
+`unmorpher.py` turns ranked xhong back into Chinese (`reverse.txt`). Words the
+dictionary does not know, mostly names, are left in xhong.
+
+The order lives in `lexicon.tsv`, one line per shared spelling. It is frozen:
+reordering a line changes how existing words are spelled, so add a new word at
+the end of its line. `lexicon_overrides.tsv` holds the hand-picked orders
+(的 地 得, 他 她 它) used when the list is rebuilt with
+`python lexicon.py build --force`.
+
 ## Checking the rule
 
 ```bash
@@ -71,7 +106,8 @@ python -m unittest test_xhong
 ```
 
 This converts every Mandarin syllable, reads each spelling back using only the
-table, and fails if any spelling could stand for two sounds.
+table, and fails if any spelling could stand for two sounds. It also checks
+that every ranked word in `lexicon.tsv` has a spelling of its own.
 
 `letter_analyze.py result.txt` prints the letter frequencies of a converted
 text.

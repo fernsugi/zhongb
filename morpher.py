@@ -206,8 +206,19 @@ def chinese_to_pinyin(word, tag=None):
     ]
 
 
-def process_text(text, tone_mark=True, silent=True, buzz=True):
+def process_text(text, tone_mark=True, silent=True, buzz=True, rank=False):
+    """Chinese text -> xhong.
+
+    With rank=True, a word that sounds the same as a more common word gets a
+    silent suffix after its last tone letter (see lexicon.py).
+    """
     import jieba.posseg
+
+    ranks = {}
+    if rank:
+        from lexicon import load_ranks, rank_to_suffix
+
+        ranks = load_ranks()
 
     # Latin text is upper-cased so it can be told apart from xhong
     text = text.upper()
@@ -218,7 +229,10 @@ def process_text(text, tone_mark=True, silent=True, buzz=True):
             morph_word(p, tone_mark, silent, buzz)
             for p in chinese_to_pinyin(token.word, token.flag)
         ]
-        morphed_sentence += join_syllables(syllables, tone_mark, silent, buzz) + " "
+        word = join_syllables(syllables, tone_mark, silent, buzz)
+        if rank:
+            word += rank_to_suffix(ranks.get((token.word, word), 0))
+        morphed_sentence += word + " "
 
     # Remove spaces before symbols
     morphed_sentence = (
@@ -275,7 +289,16 @@ def parse_args():
         help="Leave out the 'buzzing' vowel (eu)",
         default=False,
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--rank",
+        action="store_true",
+        help="Mark words that sound like a more common word with a silent suffix",
+        default=False,
+    )
+    args = parser.parse_args()
+    if args.rank and (args.no_tone or args.no_silent or args.no_buzz):
+        parser.error("--rank needs the full spelling; drop the --no-* options")
+    return args
 
 
 def main():
@@ -288,6 +311,7 @@ def main():
         tone_mark=not args.no_tone,
         silent=not args.no_silent,
         buzz=not args.no_buzz,
+        rank=args.rank,
     )
 
     with open("result.txt", "w", encoding="utf-8") as f:

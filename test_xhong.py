@@ -9,6 +9,7 @@ import unittest
 from pypinyin.constants import PINYIN_DICT
 from pypinyin.contrib.tone_convert import to_normal
 
+import lexicon
 from const import TONES
 from morpher import (
     _all_spellings,
@@ -129,6 +130,51 @@ class Examples(unittest.TestCase):
         self.assertEqual(morph_word("ABC"), "ABC")
         self.assertEqual(morph_word("，"), ",")
         self.assertEqual(morph_word("7"), "7")
+
+
+class HomophoneRanks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.groups = lexicon.load_groups()
+
+    def test_suffix_and_rank_convert_both_ways(self):
+        self.assertEqual(
+            [lexicon.rank_to_suffix(r) for r in (0, 1, 5, 6, 30, 31)],
+            ["", "b", "v", "bb", "vv", "bbb"],
+        )
+        for rank in range(500):
+            self.assertEqual(
+                lexicon.suffix_to_rank(lexicon.rank_to_suffix(rank)), rank
+            )
+
+    def test_suffix_is_split_off_after_the_tone(self):
+        self.assertEqual(lexicon.split_suffix("thab"), ("thab", 0))
+        self.assertEqual(lexicon.split_suffix("thabd"), ("thab", 2))
+        self.assertEqual(lexicon.split_suffix("cyendliqb"), ("cyendliq", 1))
+        self.assertIsNone(lexicon.split_suffix("ABC"))
+
+    def test_every_ranked_word_has_its_own_spelling(self):
+        seen = {}
+        for spelling, words in self.groups.items():
+            self.assertGreater(len(words), 1, spelling)
+            self.assertEqual(len(set(words)), len(words), spelling)
+            for rank, word in enumerate(words):
+                written = spelling + lexicon.rank_to_suffix(rank)
+                self.assertNotIn(written, seen)
+                seen[written] = word
+                # and it reads back to the same word
+                base, read_rank = lexicon.split_suffix(written)
+                self.assertEqual(self.groups[base][read_rank], word)
+
+    def test_spellings_in_the_list_are_valid_xhong(self):
+        units = _all_spellings(True, True, True)
+        for spelling in list(self.groups)[::50]:
+            self.assertEqual(_count_readings(spelling, units), 1, spelling)
+
+    def test_hand_picked_order(self):
+        self.assertEqual(self.groups["thab"][:3], ["他", "她", "它"])
+        self.assertEqual(self.groups["terv"], ["的", "地", "得"])
+        self.assertEqual(self.groups["cyendliq"][:2], ["权力", "权利"])
 
 
 if __name__ == "__main__":
