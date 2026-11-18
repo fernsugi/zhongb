@@ -1,26 +1,64 @@
+"""Chinese -> xhong."""
+
 import argparse
+import dataclasses
 import functools
 import re
 
+import jieba.posseg
+from pypinyin import Style, load_single_dict, pinyin
+from pypinyin.constants import PINYIN_DICT
+from pypinyin.contrib.tone_convert import to_tone3
+
 from const import (
-    TONES,
     BUZZ,
-    INITIAL_SPELLING,
-    PALATAL_OF,
+    CHARACTER_READINGS,
+    CLOSING_MARKS,
     FINAL_SPELLING,
-    ZERO_INITIAL_SPELLING,
-    SYLLABIC,
+    HAN,
+    INITIAL_SPELLING,
+    OPENING_MARKS,
+    PALATAL_OF,
+    PUNCTUATION,
     READING_OVERRIDES,
-    SYMBOL_MORPH_MAP,
+    SYLLABIC,
+    TONES,
+    ZERO_INITIAL_SPELLING,
 )
+from lexicon import load_ranks, rank_to_suffix
+
+load_single_dict({ord(c): reading for c, reading in CHARACTER_READINGS.items()})
+
+
+@dataclasses.dataclass(frozen=True)
+class Options:
+    """Which parts of a syllable get written. The default is standard xhong."""
+
+    tone: bool = True  # tone letters
+    neutral: bool = True  # the neutral tone letter
+    buzz: bool = True  # the buzzing vowel "eu"
+    rank: bool = True  # the suffix that tells same-sounding characters apart
+
+    @property
+    def full_tones(self):
+        return self.tone and self.neutral
+
+    @property
+    def ranked(self):
+        # The suffix needs the full spelling in front of it
+        return self.rank and self.full_tones and self.buzz
+
+
+STANDARD = Options()
+
+
+# --- pinyin -> sound -------------------------------------------------------
 
 PINYIN_RE = re.compile(r"^([a-zêü]+)([1-5])$")
 BUZZ_INITIALS = ("zh", "ch", "sh", "r", "z", "c", "s")
 # Longest first so "zh" wins over "z"
 INITIALS_BY_LENGTH = sorted(INITIAL_SPELLING, key=len, reverse=True)
-
-
-# --- pinyin -> sound -------------------------------------------------------
+FULL_FINALS = {"iu": "iou", "ui": "uei", "un": "uen"}
 
 
 def pinyin_to_sound(syllable):
@@ -32,9 +70,8 @@ def pinyin_to_sound(syllable):
     if s[0] == "y":
         if s.startswith("yu"):
             return ("", "ü" + s[2:])
-        rest = s[1:]
-        final = rest if rest.startswith("i") else "i" + rest
-        return ("", {"iu": "iou"}.get(final, final))
+        final = s[1:] if s[1:].startswith("i") else "i" + s[1:]
+        return ("", FULL_FINALS.get(final, final))
     if s[0] == "w":
         return ("", "u" if s == "wu" else "u" + s[1:])
 
@@ -51,8 +88,7 @@ def pinyin_to_sound(syllable):
         final = BUZZ
     elif initial in "bpmf" and final == "o":
         final = "uo"
-    final = {"iu": "iou", "ui": "uei", "un": "uen"}.get(final, final)
-    return (initial, final)
+    return (initial, FULL_FINALS.get(final, final))
 
 
 # --- sound -> xhong --------------------------------------------------------
@@ -60,43 +96,43 @@ def pinyin_to_sound(syllable):
 
 def spell_sound(initial, final, buzz=True):
     """(initial, final) -> toneless xhong spelling. KeyError if unknown."""
-    if final in SYLLABIC and not initial:
-        return final
     if not initial:
-        return ZERO_INITIAL_SPELLING[final]
+        return final if final in SYLLABIC else ZERO_INITIAL_SPELLING[final]
     if final == BUZZ and not buzz:
         return INITIAL_SPELLING[initial]
     return INITIAL_SPELLING[initial] + FINAL_SPELLING[final]
 
 
-def spell_tone(tone, tone_mark=True, silent=True):
-    if not tone_mark or (tone == "5" and not silent):
+def spell_tone(tone, options=STANDARD):
+    if not options.tone or (tone == "5" and not options.neutral):
         return ""
     return TONES[int(tone) - 1]
 
 
-def morph_word(word, tone_mark=True, silent=True, buzz=True):
-    """One pinyin syllable with tone digit ("zhong1") -> xhong ("zhongb").
+def morph_syllable(syllable, options=STANDARD):
+    """Pinyin syllable with tone digit ("zhong1") -> xhong ("zhongb").
 
-    Anything that is not a pinyin syllable is returned untouched.
+    Returns None for anything that is not a pinyin syllable. The rank suffix
+    belongs to a character, not a sound, and is added in morph_word.
     """
-    match = PINYIN_RE.match(word)
+    match = PINYIN_RE.match(syllable)
     if not match:
-        return SYMBOL_MORPH_MAP.get(word, word)
+        return None
     try:
-        body = spell_sound(*pinyin_to_sound(match.group(1)), buzz=buzz)
+        body = spell_sound(*pinyin_to_sound(match.group(1)), buzz=options.buzz)
     except KeyError:
-        return word
-    return body + spell_tone(match.group(2), tone_mark, silent)
+        return None
+    return body + spell_tone(match.group(2), options)
 
 
 # --- xhong -> sound (the reading direction, used to check the rule) --------
 
-_SPELLING_TO_INITIAL = {}
-for _sound, _spelling in INITIAL_SPELLING.items():
-    # z / c / s are listed twice (pinyin z and j ...); keep the plain one here
-    if _sound not in PALATAL_OF.values():
-        _SPELLING_TO_INITIAL[_spelling] = _sound
+# z / c / s each spell two initials; read_syllable picks by the next letter
+_SPELLING_TO_INITIAL = {
+    spelling: sound
+    for sound, spelling in INITIAL_SPELLING.items()
+    if sound not in PALATAL_OF.values()
+}
 _SPELLING_TO_FINAL = {v: k for k, v in FINAL_SPELLING.items()}
 _SPELLING_TO_ZERO_FINAL = {v: k for k, v in ZERO_INITIAL_SPELLING.items()}
 _INITIAL_SPELLINGS_BY_LENGTH = sorted(_SPELLING_TO_INITIAL, key=len, reverse=True)
@@ -128,11 +164,8 @@ def read_syllable(xhong):
 
 
 @functools.lru_cache(maxsize=None)
-def _all_spellings(tone_mark, silent, buzz):
+def all_spellings(options=STANDARD):
     """Every syllable-with-tone that exists, spelled under the given options."""
-    from pypinyin.constants import PINYIN_DICT
-    from pypinyin.contrib.tone_convert import to_tone3
-
     spellings = set()
     for readings in PINYIN_DICT.values():
         for reading in readings.split(","):
@@ -140,13 +173,14 @@ def _all_spellings(tone_mark, silent, buzz):
             # Bare-consonant interjections always stand alone, see join_syllables
             if syllable[:-1] in SYLLABIC:
                 continue
-            spelled = morph_word(syllable, tone_mark, silent, buzz)
-            if spelled.isascii() and spelled.isalpha():
+            spelled = morph_syllable(syllable, options)
+            if spelled:
                 spellings.add(spelled)
     return frozenset(spellings)
 
 
-def _count_readings(text, units):
+def count_readings(text, units):
+    """In how many ways `text` splits into syllables from `units`."""
     longest = max(map(len, units))
 
     @functools.lru_cache(maxsize=None)
@@ -162,7 +196,7 @@ def _count_readings(text, units):
     return count(0)
 
 
-def join_syllables(syllables, tone_mark=True, silent=True, buzz=True):
+def join_syllables(syllables, options=STANDARD):
     """Join the syllables of one word.
 
     With every tone written the syllables simply run together. When tones are
@@ -172,9 +206,9 @@ def join_syllables(syllables, tone_mark=True, silent=True, buzz=True):
     splits in exactly one way. The bare-consonant interjections (n, m, ng ...)
     are then always kept apart.
     """
-    if tone_mark and silent:
+    if options.full_tones:
         return "".join(syllables)
-    units = _all_spellings(tone_mark, silent, buzz)
+    units = all_spellings(dataclasses.replace(options, rank=False))
     chunks = []
     open_chunk = False  # whether the last chunk may take another syllable
     for syllable in syllables:
@@ -182,7 +216,7 @@ def join_syllables(syllables, tone_mark=True, silent=True, buzz=True):
         if (
             open_chunk
             and joinable
-            and _count_readings(chunks[-1] + syllable, units) == 1
+            and count_readings(chunks[-1] + syllable, units) == 1
         ):
             chunks[-1] += syllable
         else:
@@ -191,12 +225,11 @@ def join_syllables(syllables, tone_mark=True, silent=True, buzz=True):
     return " ".join(chunks)
 
 
-# --- text ------------------------------------------------------------------
+# --- words -----------------------------------------------------------------
 
 
 def chinese_to_pinyin(word, tag=None):
-    from pypinyin import pinyin, Style
-
+    """Chinese word -> pinyin syllables with tone digits."""
     override = READING_OVERRIDES.get((word, tag))
     if override:
         return override
@@ -206,71 +239,90 @@ def chinese_to_pinyin(word, tag=None):
     ]
 
 
-def process_text(text, tone_mark=True, silent=True, buzz=True, rank=True):
+@functools.lru_cache(maxsize=None)
+def _ranks():
+    return load_ranks()
+
+
+def morph_word(word, tag=None, options=STANDARD):
+    """Chinese word -> xhong word, or None if a character has no reading."""
+    syllables = [morph_syllable(p, options) for p in chinese_to_pinyin(word, tag)]
+    if len(syllables) != len(word) or None in syllables:
+        return None
+    if options.ranked:
+        syllables = [
+            syllable + rank_to_suffix(_ranks().get((character, syllable), 0))
+            for character, syllable in zip(word, syllables)
+        ]
+    return join_syllables(syllables, options)
+
+
+# --- text ------------------------------------------------------------------
+
+# The kinds of piece a text is cut into. They decide where spaces go.
+WORD, LATIN, OPEN, CLOSE, SPACE, RAW = range(6)
+# Pieces that unmorpher.py turns back into Chinese
+CONVERTED = (WORD, OPEN, CLOSE)
+SPACE_AFTER = (WORD, LATIN, CLOSE)
+SPACE_BEFORE = (WORD, LATIN, OPEN)
+
+TEXT_RE = re.compile(
+    rf"(?P<han>[{HAN}]+)"
+    r"|(?P<space> +)"
+    r"|(?P<latin>[A-Za-z0-9]+(?:\.[0-9]+)*)"
+    r"|(?P<other>.)",
+    re.DOTALL,
+)
+
+
+def _mark_kind(mark):
+    if mark in OPENING_MARKS:
+        return OPEN
+    if mark in CLOSING_MARKS:
+        return CLOSE
+    return RAW
+
+
+def _pieces(text, options):
+    """Cut text into (string, kind) pieces, already converted."""
+    for match in TEXT_RE.finditer(text):
+        kind, value = match.lastgroup, match.group()
+        if kind == "han":
+            for token in jieba.posseg.cut(value):
+                word = morph_word(token.word, token.flag, options)
+                yield (word, WORD) if word else (token.word, RAW)
+        elif kind == "space":
+            yield (value, SPACE)
+        elif kind == "latin":
+            # Upper-cased so it can be told apart from xhong
+            yield (value.upper(), LATIN)
+        else:
+            mark = PUNCTUATION.get(value, value)
+            yield (mark, _mark_kind(mark))
+
+
+def process_text(text, options=STANDARD):
     """Chinese text -> xhong.
 
-    Standard xhong (the default) writes every syllable in full: sound, tone
-    letter, and a silent rank suffix when a more common character has the
-    same sound (see lexicon.py). That form converts back to Chinese exactly.
-
-    The suffix needs the full spelling before it, so leaving out tones or the
-    buzzing vowel leaves out the suffix too.
+    Spaces are added between words and around marks. So that unmorpher.py can
+    tell them from spaces of the original text, an original run of spaces
+    next to converted text is written one space longer.
     """
-    import jieba.posseg
-
-    rank = rank and tone_mark and silent and buzz
-    ranks = {}
-    if rank:
-        from lexicon import load_ranks, rank_to_suffix
-
-        ranks = load_ranks()
-
-    # Latin text is upper-cased so it can be told apart from xhong
-    text = text.upper()
-
-    morphed_sentence = ""
-    for token in jieba.posseg.cut(text):
-        syllables = [
-            morph_word(p, tone_mark, silent, buzz)
-            for p in chinese_to_pinyin(token.word, token.flag)
-        ]
-        if rank and len(syllables) == len(token.word):
-            syllables = [
-                syllable + rank_to_suffix(ranks.get((character, syllable), 0))
-                for character, syllable in zip(token.word, syllables)
-            ]
-        morphed_sentence += join_syllables(syllables, tone_mark, silent, buzz) + " "
-
-    # Remove spaces before symbols
-    morphed_sentence = (
-        morphed_sentence.replace(" ,", ",")
-        .replace(" .", ".")
-        .replace(" !", "!")
-        .replace(" ?", "?")
-        .replace(" :", ":")
-        .replace(" ;", ";")
-        .replace(' "', '"')
-        .replace(" '", "'")
-        .replace(" [", "[")
-        .replace(" ]", "]")
-        .replace(" <", "<")
-        .replace(" >", ">")
-        .replace('" ', '"')
-    )
-
-    # Remove multiple spaces due to jieba with regex
-    morphed_sentence = re.sub(" +", " ", morphed_sentence)
-
-    # remove whitespace at the end of each line
-    morphed_sentence = re.sub(" +\n", "\n", morphed_sentence)
-
-    # remove whitespace at the front of each line
-    morphed_sentence = re.sub("\n +", "\n", morphed_sentence)
-
-    # remove "[ " space
-    morphed_sentence = morphed_sentence.replace("[ ", " [")
-
-    return morphed_sentence
+    pieces = list(_pieces(text, options))
+    result = []
+    for i, (value, kind) in enumerate(pieces):
+        before = pieces[i - 1][1] if i else RAW
+        after = pieces[i + 1][1] if i + 1 < len(pieces) else RAW
+        if kind == SPACE and (before in CONVERTED or after in CONVERTED):
+            value += " "
+        elif (
+            before in SPACE_AFTER
+            and kind in SPACE_BEFORE
+            and not (before == kind == LATIN)
+        ):
+            result.append(" ")
+        result.append(value)
+    return "".join(result)
 
 
 def parse_args():
@@ -279,47 +331,36 @@ def parse_args():
         "--input", "-i", type=str, required=True, help="Input text file path"
     )
     parser.add_argument(
-        "--no-tone",
+        "--no-rank",
         action="store_true",
-        help="Leave out all tone letters",
-        default=False,
+        help="Leave out the silent suffix that tells same-sounding characters apart",
+    )
+    parser.add_argument(
+        "--no-tone", action="store_true", help="Leave out all tone letters"
     )
     parser.add_argument(
         "--no-silent",
         action="store_true",
         help="Leave out only the neutral tone letter",
-        default=False,
     )
     parser.add_argument(
-        "--no-buzz",
-        action="store_true",
-        help="Leave out the 'buzzing' vowel (eu)",
-        default=False,
-    )
-    parser.add_argument(
-        "--no-rank",
-        action="store_true",
-        help="Leave out the silent suffix that tells same-sounding characters apart",
-        default=False,
+        "--no-buzz", action="store_true", help="Leave out the 'buzzing' vowel (eu)"
     )
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
-    with open(args.input, "r", encoding="utf-8") as f:
-        text = f.read()
-
-    result = process_text(
-        text,
-        tone_mark=not args.no_tone,
-        silent=not args.no_silent,
+    options = Options(
+        tone=not args.no_tone,
+        neutral=not args.no_silent,
         buzz=not args.no_buzz,
         rank=not args.no_rank,
     )
-
+    with open(args.input, "r", encoding="utf-8") as f:
+        text = f.read()
     with open("result.txt", "w", encoding="utf-8") as f:
-        f.write(result)
+        f.write(process_text(text, options))
 
 
 if __name__ == "__main__":

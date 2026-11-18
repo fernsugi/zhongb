@@ -114,6 +114,24 @@ To turn standard xhong back into Chinese (written to `reverse.txt`):
 python unmorpher.py -i result.txt
 ```
 
+## Punctuation and spacing
+
+Each Chinese mark has its own xhong mark, so punctuation converts back too:
+
+| Chinese | ， | 。 | ！ | ？ | ： | ； | 、 | （ ） | 「 」 | 『 』 | 《 》 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| xhong | `,` | `.` | `!` | `?` | `:` | `;` | `/` | `( )` | `[ ]` | `{ }` | `< >` |
+
+Any other mark (…, —, ·, 【】, “”) is written as it is. Latin text is written
+in capitals so it cannot be mistaken for xhong.
+
+Words are separated by one space; closing marks sit against the word before
+them and opening marks against the word after them. Line breaks are kept.
+
+The same ASCII mark in a Chinese text counts as its Chinese twin, so `?`
+comes back as `？` and `[` as `「`. Capitalised Latin text does not get its
+lower case back.
+
 ## Checking the rule
 
 ```bash

@@ -19,14 +19,13 @@ import collections
 import os
 import re
 
-from const import TONES
+from const import HAN, SOUND_LETTERS, TONES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEXICON_PATH = os.path.join(HERE, "lexicon.tsv")
 OVERRIDES_PATH = os.path.join(HERE, "lexicon_overrides.tsv")
 
-HAN_RE = re.compile(r"^[一-鿿]+$")
-SOUND_LETTERS = "acefghiklmnoprstuyz"
+HAN_RE = re.compile(rf"^[{HAN}]+$")
 # One written syllable: sound letters, tone letter, rank suffix
 SYLLABLE_RE = re.compile(rf"([{SOUND_LETTERS}]+[{TONES}])([{TONES}]*)")
 WORD_RE = re.compile(rf"(?:[{SOUND_LETTERS}]+[{TONES}]+)+")
@@ -108,23 +107,24 @@ def count_readings():
     from pypinyin.constants import PINYIN_DICT
     from pypinyin.contrib.tone_convert import to_tone3
 
-    from morpher import chinese_to_pinyin, morph_word
+    # morpher imports this module, so it can only be imported here
+    from morpher import chinese_to_pinyin, morph_syllable
 
     counts = collections.defaultdict(collections.Counter)
     for word, frequency in dictionary_words():
         readings = chinese_to_pinyin(word)
         if len(readings) == len(word):
             for character, reading in zip(word, readings):
-                syllable = morph_word(reading)
+                syllable = morph_syllable(reading)
                 # Skip the few characters pypinyin has no reading for
-                if SYLLABLE_RE.fullmatch(syllable):
+                if syllable:
                     counts[syllable][character] += frequency
     for codepoint, readings in PINYIN_DICT.items():
         for reading in readings.split(","):
-            syllable = morph_word(
+            syllable = morph_syllable(
                 to_tone3(reading, v_to_u=False, neutral_tone_with_five=True)
             )
-            if SYLLABLE_RE.fullmatch(syllable):
+            if syllable:
                 counts[syllable][chr(codepoint)] += 0
     return counts
 

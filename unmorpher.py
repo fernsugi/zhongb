@@ -9,10 +9,18 @@ character.
 import argparse
 import re
 
-from lexicon import WORD_RE, load_groups, split_word
+from const import PUNCTUATION
+from lexicon import load_groups, split_word
 
-PUNCTUATION = {",": "，", ".": "。", "!": "！", "?": "？", ":": "：", ";": "；"}
-HAN = r"\u4e00-\u9fff"
+CHINESE_MARK = {xhong: chinese for chinese, xhong in PUNCTUATION.items()}
+TEXT_RE = re.compile(
+    r"(?P<word>[a-z]+)"
+    r"|(?P<space> +)"
+    # Latin text and numbers were not converted, so their dots stay dots
+    r"|(?P<latin>[A-Z0-9]+(?:\.[0-9]+)*)"
+    r"|(?P<other>.)",
+    re.DOTALL,
+)
 
 
 class Reverser:
@@ -20,7 +28,7 @@ class Reverser:
         self.groups = load_groups()
 
     def word(self, xhong_word):
-        """One xhong word -> Chinese, or None if a syllable is not known."""
+        """One xhong word -> Chinese, or None if it is not standard xhong."""
         characters = ""
         for syllable, rank in split_word(xhong_word) or [("", 0)]:
             group = self.groups.get(syllable, "")
@@ -29,14 +37,36 @@ class Reverser:
             characters += group[rank]
         return characters
 
+    def _pieces(self, text):
+        """Cut text into (string, converted) pieces; spaces come as None."""
+        for match in TEXT_RE.finditer(text):
+            kind, value = match.lastgroup, match.group()
+            if kind == "space":
+                yield (value, None)
+            elif kind == "word":
+                chinese = self.word(value)
+                yield (chinese or value, chinese is not None)
+            elif kind == "latin":
+                yield (value, False)
+            else:
+                yield (CHINESE_MARK.get(value, value), value in CHINESE_MARK)
+
     def text(self, text):
-        result = WORD_RE.sub(lambda m: self.word(m.group()) or m.group(), text)
-        # Chinese is written without spaces between words
-        result = re.sub(rf"(?<=[{HAN}]) (?=[{HAN}])", "", result)
-        result = re.sub(
-            rf"(?<=[{HAN}])([,.!?:;]) ?", lambda m: PUNCTUATION[m.group(1)], result
-        )
-        return result
+        """xhong text -> Chinese text.
+
+        morpher.py wrote one extra space wherever spaces touch converted
+        text, so one space is taken back out of every such run.
+        """
+        pieces = list(self._pieces(text))
+        result = []
+        for i, (value, converted) in enumerate(pieces):
+            if converted is None:
+                before = i > 0 and pieces[i - 1][1]
+                after = i + 1 < len(pieces) and pieces[i + 1][1]
+                if before or after:
+                    value = value[1:]
+            result.append(value)
+        return "".join(result)
 
 
 def main():

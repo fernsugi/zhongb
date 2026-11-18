@@ -29,6 +29,12 @@
 # Tones 1, 2, 3, 4, neutral
 TONES = "bdjqv"
 
+# Letters that spell sounds
+SOUND_LETTERS = "acefghiklmnoprstuyz"
+
+# Regex character class body for Chinese characters
+HAN = r"\u3007\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U000323af"
+
 # Connectors, written between two words by the writer (the converter never
 # guesses them).
 RELATED_CONNECTOR = "x"
@@ -141,6 +147,7 @@ ZERO_INITIAL_SPELLING = {
     "uei": "uei",
     "uen": "uern",
     "ueng": "uerng",
+    "uong": "uong",
     "uo": "uo",
     "ü": "iy",
     "üe": "iye",
@@ -151,6 +158,11 @@ ZERO_INITIAL_SPELLING = {
 # Interjections that are a bare consonant (嗯 呣 哼); spelled as they are
 SYLLABIC = ["hng", "hm", "ng", "m", "n"]
 
+# Characters whose reading is wrong or has no tone in pypinyin's own table
+CHARACTER_READINGS = {
+    "爠": "jù",
+}
+
 # Readings pypinyin gets wrong. Keyed by (word, jieba part-of-speech tag).
 # 地 and 得 as particles are both said "de".
 READING_OVERRIDES = {
@@ -158,25 +170,28 @@ READING_OVERRIDES = {
     ("得", "ud"): ["de5"],
 }
 
-SYMBOL_MORPH_MAP = {
+# Chinese punctuation -> xhong. Every mark has its own spelling so the text
+# converts back exactly; marks that are not listed are written as they are.
+# The same ASCII mark in a Chinese text is treated as its Chinese twin.
+PUNCTUATION = {
     "，": ",",
     "。": ".",
     "！": "!",
     "？": "?",
     "：": ":",
     "；": ";",
-    "“": '"',
-    "”": '"',
-    '"': "'",
+    "、": "/",
     "（": "(",
     "）": ")",
-    "【": "[",
-    "】": "]",
+    "「": "[",
+    "」": "]",
+    "『": "{",
+    "』": "}",
     "《": "<",
     "》": ">",
-    "、": ",",
-    "」": "]",
-    "「": "[",
-    "』": "]",
-    "『": "[",
 }
+
+# How the xhong marks sit next to words: opening marks hug the word after
+# them, closing marks hug the word before them.
+OPENING_MARKS = "([{<"
+CLOSING_MARKS = ",.!?:;/)]}>"

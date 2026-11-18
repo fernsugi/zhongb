@@ -1,5 +1,7 @@
 """Checks the one rule of xhong: one spelling produces exactly one sound.
 
+Also checks that standard xhong converts back to the same Chinese text.
+
 Run with:  python -m unittest test_xhong
 """
 
@@ -10,28 +12,42 @@ from pypinyin.constants import PINYIN_DICT
 from pypinyin.contrib.tone_convert import to_normal, to_tone3
 
 import lexicon
-from const import TONES
+from const import PUNCTUATION, SOUND_LETTERS, TONES
 from morpher import (
-    _all_spellings,
-    _count_readings,
+    Options,
+    all_spellings,
+    count_readings,
     join_syllables,
+    morph_syllable,
     morph_word,
     pinyin_to_sound,
     process_text,
     read_syllable,
 )
+from unmorpher import Reverser
 
-SOUND_LETTERS = set("acefghiklmnoprstuyz")
+NO_RANK = Options(rank=False)
+NO_TONE = Options(tone=False)
+NO_NEUTRAL = Options(neutral=False)
+NO_BUZZ = Options(buzz=False)
 
 
 def all_pinyin_syllables():
     """Every toneless syllable of every reading pypinyin knows."""
     syllables = set()
-    for codepoint, readings in PINYIN_DICT.items():
-        if 0x4E00 <= codepoint <= 0x9FFF:
-            for reading in readings.split(","):
-                syllables.add(to_normal(reading, v_to_u=False))
+    for readings in PINYIN_DICT.values():
+        for reading in readings.split(","):
+            syllables.add(to_normal(reading, v_to_u=False))
     return sorted(syllables)
+
+
+def all_character_readings():
+    """(character, pinyin with tone digit) for everything pypinyin knows."""
+    for codepoint, readings in PINYIN_DICT.items():
+        for reading in readings.split(","):
+            yield chr(codepoint), to_tone3(
+                reading, v_to_u=False, neutral_tone_with_five=True
+            )
 
 
 class OneSpellingOneSound(unittest.TestCase):
@@ -42,14 +58,15 @@ class OneSpellingOneSound(unittest.TestCase):
     def test_covers_all_of_mandarin(self):
         self.assertGreaterEqual(len(self.syllables), 400)
         for syllable in self.syllables:
-            spelled = morph_word(syllable + "1")
+            spelled = morph_syllable(syllable + "1")
+            self.assertIsNotNone(spelled, syllable)
             self.assertEqual(spelled[-1], TONES[0], syllable)
-            self.assertLessEqual(set(spelled[:-1]), SOUND_LETTERS, syllable)
+            self.assertLessEqual(set(spelled[:-1]), set(SOUND_LETTERS), syllable)
 
     def test_no_two_sounds_share_a_spelling(self):
         sounds_by_spelling = collections.defaultdict(set)
         for syllable in self.syllables:
-            sounds_by_spelling[morph_word(syllable + "1")].add(
+            sounds_by_spelling[morph_syllable(syllable + "1")].add(
                 pinyin_to_sound(syllable)
             )
         clashes = {k: v for k, v in sounds_by_spelling.items() if len(v) > 1}
@@ -58,38 +75,37 @@ class OneSpellingOneSound(unittest.TestCase):
     def test_spelling_reads_back_to_the_same_sound(self):
         for syllable in self.syllables:
             for tone in "12345":
-                spelled = morph_word(syllable + tone)
+                spelled = morph_syllable(syllable + tone)
                 self.assertEqual(
                     read_syllable(spelled),
                     pinyin_to_sound(syllable) + (tone,),
                     f"{syllable}{tone} -> {spelled}",
                 )
 
-    def test_tone_and_connector_letters_never_spell_sounds(self):
-        for syllable in self.syllables:
-            body = morph_word(syllable + "1")[:-1]
-            self.assertFalse(set(body) & set(TONES + "wx"), syllable)
+    def test_sound_tone_and_connector_letters_do_not_overlap(self):
+        self.assertFalse(set(SOUND_LETTERS) & set(TONES + "wx"))
+        self.assertEqual(len(set(SOUND_LETTERS + TONES + "wx")), 26)
 
     def test_joined_toned_syllables_read_one_way(self):
-        units = _all_spellings(True, True, True)
-        for word in ["sibanb", "sienb", "phidaoj", "zyedtingq", "uojmernv"]:
-            self.assertEqual(_count_readings(word, units), 1, word)
+        units = all_spellings()
+        for word in ["sibanb", "sienb", "phidcaoj", "zyedtingq", "uojmernv"]:
+            self.assertEqual(count_readings(word, units), 1, word)
 
-    def test_lossy_options_stay_unambiguous(self):
-        for options in [(False, True, True), (True, False, True), (False, True, False)]:
-            units = _all_spellings(*options)
+    def test_looser_levels_stay_unambiguous(self):
+        for options in [NO_TONE, NO_NEUTRAL, Options(tone=False, buzz=False)]:
+            units = all_spellings(options)
             for pinyin in (["xi1", "an1"], ["duo1", "xie4"], ["ta1", "men5"]):
-                syllables = [morph_word(p, *options) for p in pinyin]
-                for chunk in join_syllables(syllables, *options).split(" "):
+                syllables = [morph_syllable(p, options) for p in pinyin]
+                for chunk in join_syllables(syllables, options).split(" "):
                     # A chunk is either one whole syllable or splits one way
                     if chunk not in units:
-                        self.assertEqual(_count_readings(chunk, units), 1, chunk)
-        self.assertEqual(join_syllables(["tuo", "sie"], False), "tuo sie")
-        self.assertEqual(join_syllables(["si", "an"], False), "sian")
-        self.assertEqual(join_syllables(["n", "a"], False), "n a")
+                        self.assertEqual(count_readings(chunk, units), 1, chunk)
+        self.assertEqual(join_syllables(["tuo", "sie"], NO_TONE), "tuo sie")
+        self.assertEqual(join_syllables(["si", "an"], NO_TONE), "sian")
+        self.assertEqual(join_syllables(["n", "a"], NO_TONE), "n a")
 
 
-class Examples(unittest.TestCase):
+class Syllables(unittest.TestCase):
     def test_examples(self):
         examples = {
             "ni3": "nij",
@@ -120,17 +136,16 @@ class Examples(unittest.TestCase):
             "bo1": "puob",
         }
         for pinyin, xhong in examples.items():
-            self.assertEqual(morph_word(pinyin), xhong, pinyin)
+            self.assertEqual(morph_syllable(pinyin), xhong, pinyin)
 
     def test_no_buzz_only_drops_the_buzzing_vowel(self):
-        self.assertEqual(morph_word("zi4", buzz=False), "zq")
-        self.assertEqual(morph_word("lv3", buzz=False), "lyj")
-        self.assertEqual(morph_word("ju4", buzz=False), "zyq")
+        self.assertEqual(morph_syllable("zi4", NO_BUZZ), "zq")
+        self.assertEqual(morph_syllable("lv3", NO_BUZZ), "lyj")
+        self.assertEqual(morph_syllable("ju4", NO_BUZZ), "zyq")
 
-    def test_non_pinyin_is_left_alone(self):
-        self.assertEqual(morph_word("ABC"), "ABC")
-        self.assertEqual(morph_word("，"), ",")
-        self.assertEqual(morph_word("7"), "7")
+    def test_non_pinyin_is_rejected(self):
+        for text in ["ABC", "，", "7", "的"]:
+            self.assertIsNone(morph_syllable(text))
 
 
 class CharacterRanks(unittest.TestCase):
@@ -166,35 +181,68 @@ class CharacterRanks(unittest.TestCase):
             self.assertEqual(len(set(characters)), len(characters), syllable)
 
     def test_every_reading_of_every_character_has_a_rank(self):
-        for codepoint, readings in PINYIN_DICT.items():
-            for reading in readings.split(","):
-                syllable = morph_word(
-                    to_tone3(reading, v_to_u=False, neutral_tone_with_five=True)
-                )
-                if read_syllable(syllable):
-                    self.assertIn((chr(codepoint), syllable), self.ranks)
+        for character, reading in all_character_readings():
+            syllable = morph_syllable(reading)
+            if syllable:
+                self.assertIn((character, syllable), self.ranks)
 
     def test_hand_picked_order(self):
         self.assertEqual(self.groups["thab"][:3], "他她它")
         self.assertEqual(self.groups["terv"][:3], "的地得")
 
-    def test_standard_xhong_converts_back_to_chinese(self):
-        from unmorpher import Reverser
+    def test_corrected_readings(self):
+        self.assertEqual(morph_word("爠", options=NO_RANK), "zyq")
 
-        reverser = Reverser()
-        for text in [
-            "他说她的权利和它的权力不一样",
-            "慢慢地走",
-            "赫萝和罗伦斯一起旅行",
-            "学习汉语的策略",
-        ]:
-            xhong = process_text(text)
-            self.assertEqual(reverser.text(xhong).strip(), text, xhong)
+    def test_levels(self):
+        self.assertEqual(morph_word("她们"), "thabbmernv")
+        self.assertEqual(morph_word("她们", options=NO_RANK), "thabmernv")
+        self.assertEqual(morph_word("她们", options=NO_TONE), "thamern")
+        # The suffix needs the full spelling in front of it
+        self.assertEqual(morph_word("事", options=NO_BUZZ), "shq")
 
-    def test_informal_levels_have_no_suffix(self):
-        self.assertEqual(process_text("她", rank=False).strip(), "thab")
-        self.assertEqual(process_text("她").strip(), "thabb")
-        self.assertEqual(process_text("她", tone_mark=False).strip(), "tha")
+
+class RoundTrip(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reverser = Reverser()
+
+    def assertRoundTrip(self, chinese, xhong=None):
+        converted = process_text(chinese)
+        if xhong is not None:
+            self.assertEqual(converted, xhong)
+        self.assertEqual(self.reverser.text(converted), chinese, converted)
+
+    def test_words(self):
+        self.assertRoundTrip("他说她的权利和它的权力不一样")
+        self.assertRoundTrip("慢慢地走")
+        self.assertRoundTrip("赫萝和罗伦斯一起旅行")
+
+    def test_every_listed_mark_has_its_own_spelling(self):
+        self.assertEqual(len(set(PUNCTUATION.values())), len(PUNCTUATION))
+        for mark in PUNCTUATION.values():
+            self.assertTrue(mark.isascii() and not mark.isalnum(), mark)
+
+    def test_punctuation(self):
+        self.assertRoundTrip("「你好，世界！」", "[nijhaoj, sheuqjzieq!]")
+        self.assertRoundTrip("苹果、香蕉；《书》（一）")
+        self.assertRoundTrip("他说：『好。』【注】“引用”‘内’")
+        self.assertRoundTrip("真的吗？……嗯——是的。")
+        self.assertRoundTrip("罗伦斯·克拉福")
+
+    def test_lines_and_spaces(self):
+        self.assertRoundTrip("第一行。\n\n　　第二行。\n")
+        self.assertRoundTrip("你好 世界  好")
+        self.assertRoundTrip(" 开头有空格 ")
+
+    def test_latin_and_numbers(self):
+        self.assertRoundTrip("我有3.5个USB和2个A B")
+        self.assertRoundTrip("HELLO WORLD")
+
+    def test_ascii_marks_come_back_as_chinese_marks(self):
+        self.assertEqual(self.reverser.text(process_text("好吗?[好]")), "好吗？「好」")
+
+    def test_unreadable_text_is_left_alone(self):
+        self.assertEqual(self.reverser.text("ABC xyz 123"), "ABC xyz 123")
 
 
 if __name__ == "__main__":
