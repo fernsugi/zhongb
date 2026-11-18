@@ -237,6 +237,14 @@ class RoundTrip(unittest.TestCase):
     def test_latin_and_numbers(self):
         self.assertRoundTrip("我有3.5个USB和2个A B")
         self.assertRoundTrip("HELLO WORLD")
+        self.assertRoundTrip("我的IPhone和Gmail", "uoj terv IPhone herd Gmail")
+        self.assertRoundTrip("3d打印")
+
+    def test_latin_words_get_a_capital_first_letter(self):
+        self.assertEqual(process_text("用email和iPhone"), "iongq Email herd IPhone")
+        self.assertEqual(
+            self.reverser.text(process_text("用email")), "用Email"
+        )
 
     def test_ascii_marks_come_back_as_chinese_marks(self):
         self.assertEqual(self.reverser.text(process_text("好吗?[好]")), "好吗？「好」")

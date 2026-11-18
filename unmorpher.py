@@ -17,7 +17,7 @@ TEXT_RE = re.compile(
     r"(?P<word>[a-z]+)"
     r"|(?P<space> +)"
     # Latin text and numbers were not converted, so their dots stay dots
-    r"|(?P<latin>[A-Z0-9]+(?:\.[0-9]+)*)"
+    r"|(?P<latin>[A-Z0-9][A-Za-z0-9]*(?:\.[0-9]+)*)"
     r"|(?P<other>.)",
     re.DOTALL,
 )

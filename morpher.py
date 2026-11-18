@@ -294,8 +294,8 @@ def _pieces(text, options):
         elif kind == "space":
             yield (value, SPACE)
         elif kind == "latin":
-            # Upper-cased so it can be told apart from xhong
-            yield (value.upper(), LATIN)
+            # A capital first letter tells it apart from xhong
+            yield (value[0].upper() + value[1:], LATIN)
         else:
             mark = PUNCTUATION.get(value, value)
             yield (mark, _mark_kind(mark))
