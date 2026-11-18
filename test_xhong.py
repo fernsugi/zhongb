@@ -192,6 +192,8 @@ class CharacterRanks(unittest.TestCase):
 
     def test_corrected_readings(self):
         self.assertEqual(morph_word("爠", options=NO_RANK), "cyd")
+        self.assertEqual(morph_word("颇", options=NO_RANK), "phuob")
+        self.assertEqual(morph_word("砝", options=NO_RANK), "faj")
 
     def test_levels(self):
         self.assertEqual(morph_word("她们"), "thabbmernv")

@@ -144,5 +144,13 @@ table, and fails if any spelling could stand for two sounds. It also checks
 that every character has a rank and that standard xhong converts back to
 Chinese.
 
+## Checking the readings
+
+xhong takes its sounds from the pypinyin library, which has some characters
+wrong or without a tone. `check_readings.py` compares every character with
+Unicode's own reading table and writes the corrections to
+`character_readings.tsv`, which the converter loads. See the top of that
+script for how to run it.
+
 `letter_analyze.py result.txt` prints the letter frequencies of a converted
 text.

@@ -3,6 +3,7 @@
 import argparse
 import dataclasses
 import functools
+import os
 import re
 
 import jieba.posseg
@@ -12,7 +13,6 @@ from pypinyin.contrib.tone_convert import to_tone3
 
 from const import (
     BUZZ,
-    CHARACTER_READINGS,
     CLOSING_MARKS,
     FINAL_SPELLING,
     HAN,
@@ -27,7 +27,18 @@ from const import (
 )
 from lexicon import load_ranks, rank_to_suffix
 
-load_single_dict({ord(c): reading for c, reading in CHARACTER_READINGS.items()})
+# Readings that correct pypinyin's own table, see check_readings.py
+READINGS_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "character_readings.tsv"
+)
+
+
+def load_character_readings(path=READINGS_PATH):
+    with open(path, encoding="utf-8") as f:
+        return dict(line.rstrip("\n").split("\t") for line in f)
+
+
+load_single_dict({ord(c): r for c, r in load_character_readings().items()})
 
 
 @dataclasses.dataclass(frozen=True)

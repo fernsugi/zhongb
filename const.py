@@ -158,11 +158,6 @@ ZERO_INITIAL_SPELLING = {
 # Interjections that are a bare consonant (嗯 呣 哼); spelled as they are
 SYLLABIC = ["hng", "hm", "ng", "m", "n"]
 
-# Characters whose reading is wrong or has no tone in pypinyin's own table
-CHARACTER_READINGS = {
-    "爠": "qú",
-}
-
 # Readings pypinyin gets wrong. Keyed by (word, jieba part-of-speech tag).
 # 地 and 得 as particles are both said "de".
 READING_OVERRIDES = {
