@@ -1,3 +1,9 @@
 .venv
 __pycache__/
 reverse.txt
+
+# Source texts (copyrighted) and their conversions stay local
+text*.txt
+result.txt
+reverse.txt
+compare.tst
