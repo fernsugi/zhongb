@@ -41,6 +41,9 @@ PREFER_UNIHAN = set(
     "似谁匙仔伽傀哮脊椎澎框诘辗遛甸茸萎跄踉谩摒拽杠肋聒剌嗲哇嗦掺孱珩芎菟豉沤擘"
 )
 
+# Characters where both sources put a rare reading first. Picked by hand.
+HAND_PICKED = {"佛": "fó"}
+
 
 def load_unihan(path):
     """codepoint -> {field: value}"""
@@ -119,6 +122,8 @@ def main():
                 corrected = verdict == "wrong" or (
                     verdict == "different" and character in PREFER_UNIHAN
                 )
+                if character in HAND_PICKED:
+                    theirs, corrected = HAND_PICKED[character], True
                 if corrected and to_normal(theirs) in syllables:
                     # A character can have several readings: keep the others,
                     # except ones that only lack a tone mark
