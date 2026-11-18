@@ -1,203 +1,161 @@
-# NOTE "w" can be used to replace a space between two syllables to avoid ambiguity
-# For example nijhaojwomav -> ni hao wo ma (you are good, right?)
-# NOTE "x" is used to connect RELATED words to introduce a comprehensible compound word
-# For example erxshvd -> twenty for countings
-# NOTE "y" is used to connect UNRELATED words to form a totally new compound words
-# For example heibwzingb -> black whale (a bubble tea franchise)
-# NOTE In extreme cases, by having "w", "x" and "y" we can completely drop any whitespaces altogether even though it's not recommended
+# xhong spelling table.
+#
+# The one rule: one combination of letters produces exactly one sound.
+# test_xhong.py enforces it for every Mandarin syllable.
+#
+# Letters
+#   a c e f g h i k l m n o p r s t u y z   spell sounds
+#   b d j q v                               tones 1 2 3 4 and neutral
+#   x                                       joins RELATED words into one compound
+#   w                                       joins UNRELATED words into a new compound
+# Everything else is separated by a space.
+#
+# A syllable is: [initial] + final + tone letter.
+# The tone letter always ends the syllable, so joined syllables never run
+# into each other.
+#
+# Reading notes
+#   p t k        unaspirated (pinyin b d g);  ph th kh are the aspirated ones
+#   z c s        before "i" or "y" they are pinyin j q x, elsewhere pinyin z c s
+#   er           the neutral "uh" vowel (pinyin e in "de", "en", "eng")
+#   err          pinyin er
+#   e            the "eh" vowel, only next to i / y or alone (pinyin ie, ian, üe, ê)
+#   eu           the buzzing vowel of pinyin zi ci si zhi chi shi ri
+#   y            pinyin ü, always
+#   o            only in o, uo, ou, ong, ao as in pinyin
+#   i / u first  a syllable with no consonant starts with its glide:
+#                ii (yi), uu (wu), iy (yu), iou (you), uei (wei), uern (wen)
 
-# NOTE "o" is not hard o but a neutral vowel sound similar to "uh" in English
-# NOTE for hard o its "ou"
-# NOTE "er" is pronounced as "a" in "duh" in English
-# NOTE "eu" is pronounced as a buzzing vowel sound similar to the "er" sound in "her" but with lips rounded
-# NOTE "eui" is pronounced as a combination of "eu" + "i", it is the n(ü) in pinyin
-
-
-# Tones
+# Tones 1, 2, 3, 4, neutral
 TONES = "bdjqv"
 
-# Special
-UHH_VOWEL = "er"
-BUZZING_VOWEL = "eu"
-UMLAUTED_VOWEL = "eui"
+# Connectors, written between two words by the writer (the converter never
+# guesses them).
+RELATED_CONNECTOR = "x"
+UNRELATED_CONNECTOR = "w"
 
-# Constants
-INITIALS = [
-    "w",
-    "y",
-    "b",
-    "p",
-    "m",
-    "f",
-    "d",
-    "t",
-    "n",
-    "l",
-    "g",
-    "k",
-    "h",
-    "j",
-    "q",
-    "x",
-    "zh",
-    "ch",
-    "sh",
-    "r",
-    "z",
-    "c",
-    "s",
-]
+# Sounds are held as (initial, final) in a canonical form before spelling:
+#   initial  a pinyin consonant, or "" when there is none
+#   final    the full pinyin final: "iou" not "iu", "uei" not "ui",
+#            "uen" not "un", "ü" for every ü, BUZZ for the vowel of zi/zhi
+BUZZ = "-"
 
-FINALS = [
-    "a",
-    "ai",
-    "an",
-    "ang",
-    "ao",
-    "e",
-    "ei",
-    "en",
-    "eng",
-    "er",
-    "i",
-    "ia",
-    "ian",
-    "iang",
-    "iao",
-    "ie",
-    "in",
-    "ing",
-    "io",
-    "iong",
-    "iu",
-    "o",
-    "ong",
-    "ou",
-    "u",
-    "ua",
-    "uai",
-    "uan",
-    "uang",
-    "ue",
-    "ui",
-    "un",
-    "uo",
-    "v",
-    "van",
-    "vn",
-]
-
-# Mapping dictionaries
-IRREGULARS_MAP = {
-    # ue finals
-    "xue": ["sh", "ue"],
-    "xuan": ["sh", "uen"],
-    "yuan": ["y", "uen"],
-    "juan": ["j", "uen"],
-    "quan": ["q", "uen"],
-    # Umlauted finals
-    "xu": ["sh", "~"],
-    "yu": ["y", "~"],
-    "ju": ["j", "~"],
-    "qu": ["q", "~"],
-    "xun": ["sh", "~n"],
-    "yun": ["y", "~n"],
-    "jun": ["j", "~n"],
-    "qun": ["q", "~n"],
-    # Buzzing finals
-    "ri": ["r", "-"],
-    "zhi": ["zh", "-"],
-    "chi": ["ch", "-"],
-    "shi": ["sh", "-"],
-    "zi": ["j", "-"],
-    "ci": ["c", "-"],
-    "si": ["s", "-"],
-    # uo finals
-    "bo": ["b", "uo"],
-    "po": ["p", "uo"],
-    "mo": ["m", "uo"],
-    # Other irregulars
-    "ye": ["y", "+"],
-    "yan": ["y", "+n"],
-    "pie": ["b", "ie"],
-}
-
-INITIALS_MORPH_MAP = {
-    "w": "u",
-    "y": "i",
+# Initial sound -> spelling
+INITIAL_SPELLING = {
     "b": "p",
     "p": "ph",
+    "m": "m",
+    "f": "f",
     "d": "t",
     "t": "th",
+    "n": "n",
+    "l": "l",
+    "g": "k",
     "k": "kh",
+    "h": "h",
     "j": "z",
     "q": "c",
     "x": "s",
-    "g": "k",
-    #
-    # Same
-    # "m": "m",
-    # "f": "f",
-    # "n": "n",
-    # "l": "l",
-    # "h": "h",
-    # "zh": "zh",
-    # "ch": "ch",
-    # "sh": "sh",
-    # "r": "r",
-    # "z": "z",
-    # "c": "c",
-    # "s": "s",
+    "zh": "zh",
+    "ch": "ch",
+    "sh": "sh",
+    "r": "r",
+    "z": "z",
+    "c": "c",
+    "s": "s",
 }
 
-FINALS_MORPH_MAP = {
-    # UHH finals
-    "e": UHH_VOWEL,
-    "en": UHH_VOWEL + "n",
-    "eng": UHH_VOWEL + "ng",
-    "er": UHH_VOWEL + "r",
-    # Umlauted finals
-    "v": UMLAUTED_VOWEL,
-    "~": UMLAUTED_VOWEL,
-    "~n": UMLAUTED_VOWEL + "n",
-    # "~an": UMLAUTED_VOWEL + "an", --- IGNORE ---
-    # Buzzing finals
-    "-": BUZZING_VOWEL,
-    # EHH sounds
-    "+": "e",
-    "+n": "en",
+# Initials that are told apart from z / c / s only by the "i" or "y" after them
+PALATAL_OF = {"z": "j", "c": "q", "s": "x"}
+
+# Final sound -> spelling after a consonant
+FINAL_SPELLING = {
+    "a": "a",
+    "ai": "ai",
+    "an": "an",
+    "ang": "ang",
+    "ao": "ao",
+    "e": "er",
+    "ei": "ei",
+    "en": "ern",
+    "eng": "erng",
+    "o": "o",
+    "ou": "ou",
+    "ong": "ong",
+    "i": "i",
+    "ia": "ia",
     "ian": "ien",
-    #
-    # Same
-    # "a": "a",
-    # "an": "an",
-    # "ang": "ang",
-    # "ai": "ai",
-    # "ao": "ao",
-    # "ei": "ei",
-    # "i": "i",
-    # "in": "in",
-    # "ing": "ing",
-    # "ia": "ia",
-    # "iang": "iang",
-    # "iao": "iao",
-    # "ie": "ie",
-    # "io": "io",
-    # "iong": "iong",
-    # "iu": "iu",
-    # "o": "o",
-    # "ong": "ong",
-    # "ou": "ou",
-    # "u": "u",
-    # "un": "un",
-    # "ua": "ua",
-    # "uai": "uai",
-    # "uan": "uan",
-    # "uang": "uang",
-    # "ue": "ue",
-    # "uen": "uen",
-    # "ui": "ui",
-    # "uo": "uo",
+    "iang": "iang",
+    "iao": "iao",
+    "ie": "ie",
+    "in": "in",
+    "ing": "ing",
+    "iong": "iong",
+    "iou": "iu",
+    "u": "u",
+    "ua": "ua",
+    "uai": "uai",
+    "uan": "uan",
+    "uang": "uang",
+    "uei": "ui",
+    "uen": "un",
+    "uo": "uo",
+    "ü": "y",
+    "üe": "ye",
+    "üan": "yen",
+    "ün": "yn",
+    BUZZ: "eu",
+}
+
+# Final sound -> spelling when the syllable has no consonant
+ZERO_INITIAL_SPELLING = {
+    "a": "a",
+    "ai": "ai",
+    "an": "an",
+    "ang": "ang",
+    "ao": "ao",
+    "e": "er",
+    "ei": "ei",
+    "en": "ern",
+    "eng": "erng",
+    "er": "err",
+    "ê": "e",
+    "o": "o",
+    "ou": "ou",
+    "i": "ii",
+    "ia": "ia",
+    "ian": "ien",
+    "iang": "iang",
+    "iao": "iao",
+    "ie": "ie",
+    "in": "iin",
+    "ing": "iing",
+    "io": "io",
+    "iong": "iong",
+    "iou": "iou",
+    "u": "uu",
+    "ua": "ua",
+    "uai": "uai",
+    "uan": "uan",
+    "uang": "uang",
+    "uei": "uei",
+    "uen": "uern",
+    "ueng": "uerng",
+    "uo": "uo",
+    "ü": "iy",
+    "üe": "iye",
+    "üan": "iyen",
+    "ün": "iyn",
+}
+
+# Interjections that are a bare consonant (嗯 呣 哼); spelled as they are
+SYLLABIC = ["hng", "hm", "ng", "m", "n"]
+
+# Readings pypinyin gets wrong. Keyed by (word, jieba part-of-speech tag).
+# 地 and 得 as particles are both said "de".
+READING_OVERRIDES = {
+    ("地", "uv"): ["de5"],
+    ("得", "ud"): ["de5"],
 }
 
 SYMBOL_MORPH_MAP = {

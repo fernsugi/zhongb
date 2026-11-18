@@ -1,2 +1,77 @@
 # xhong
- xhong
+
+A Latin spelling for Mandarin with one rule: **one combination of letters
+produces exactly one sound.**
+
+## Letters
+
+| Letters | Job |
+|---|---|
+| `a c e f g h i k l m n o p r s t u y z` | spell sounds |
+| `b d j q v` | tones 1, 2, 3, 4 and neutral; always the last letter of a syllable |
+| `x` | joins **related** words into one compound |
+| `w` | joins **unrelated** words into a new compound |
+
+Everything else is separated by a space.
+
+## Sounds
+
+Initials (pinyin → xhong):
+
+| b | p | m | f | d | t | n | l | g | k | h |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `p` | `ph` | `m` | `f` | `t` | `th` | `n` | `l` | `k` | `kh` | `h` |
+
+| j | q | x | zh | ch | sh | r | z | c | s |
+|---|---|---|---|---|---|---|---|---|---|
+| `z` | `c` | `s` | `zh` | `ch` | `sh` | `r` | `z` | `c` | `s` |
+
+`z c s` are pinyin j q x exactly when the next letter is `i` or `y`.
+
+Vowels that differ from pinyin:
+
+| xhong | Sound | Pinyin | Example |
+|---|---|---|---|
+| `er` | neutral "uh" | e, en, eng | 的 `terv`, 很 `hernj` |
+| `err` | | er | 二 `errq` |
+| `e` | "eh" | ie, ian, üe, üan | 先 `sienb`, 月 `iyeq` |
+| `eu` | buzzing vowel | i in zi ci si zhi chi shi ri | 自 `zeuq`, 是 `sheuq` |
+| `y` | ü, always | ü, and u after j q x y | 女 `nyj`, 学 `syed`, 语 `iyj` |
+| `uo` | | o after b p m f | 波 `puob`, 佛 `fuod` |
+
+A syllable with no consonant starts with its glide: 一 `iib`, 五 `uuj`,
+有 `iouj`, 为 `ueiq`, 问 `uernq`, 鱼 `iyd`.
+
+The full table lives in `const.py`.
+
+## Usage
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python morpher.py -i text.txt
+```
+
+The result is written to `result.txt`. Options:
+
+- `--no-tone` leaves out all tone letters
+- `--no-silent` leaves out only the neutral tone letter
+- `--no-buzz` leaves out the buzzing vowel `eu`
+
+Without tone letters, syllables can run into each other (`tu` + `o` looks like
+`tuo`), so the converter puts a space wherever a joined word could be read two
+ways. A run of letters that is a whole syllable is that syllable.
+
+## Checking the rule
+
+```bash
+python -m unittest test_xhong
+```
+
+This converts every Mandarin syllable, reads each spelling back using only the
+table, and fails if any spelling could stand for two sounds.
+
+`letter_analyze.py result.txt` prints the letter frequencies of a converted
+text.
