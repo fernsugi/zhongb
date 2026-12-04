@@ -219,32 +219,8 @@ def count_readings(text, units):
 
 
 def join_syllables(syllables, options=STANDARD):
-    """Join the syllables of one word.
-
-    With every tone written the syllables simply run together. When tones are
-    left out, a space is put wherever the joined letters could be read as
-    different syllables, so one spelling still gives one sound: a run of
-    letters that is a whole syllable is that syllable, and any other run
-    splits in exactly one way. The bare-consonant interjections (n, m, ng ...)
-    are then always kept apart.
-    """
-    if options.full_tones:
-        return "".join(syllables)
-    units = all_spellings(dataclasses.replace(options, rank=False))
-    chunks = []
-    open_chunk = False  # whether the last chunk may take another syllable
-    for syllable in syllables:
-        joinable = syllable in units
-        if (
-            open_chunk
-            and joinable
-            and count_readings(chunks[-1] + syllable, units) == 1
-        ):
-            chunks[-1] += syllable
-        else:
-            chunks.append(syllable)
-            open_chunk = joinable
-    return " ".join(chunks)
+    """Join the syllables of one word."""
+    return "".join(syllables)
 
 
 # --- words -----------------------------------------------------------------

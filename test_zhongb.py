@@ -92,18 +92,16 @@ class OneSpellingOneSound(unittest.TestCase):
         for word in ["sibanb", "sienb", "phidcaoj", "zyedtingq", "uojmernv"]:
             self.assertEqual(count_readings(word, units), 1, word)
 
-    def test_looser_levels_stay_unambiguous(self):
-        for options in [NO_TONE, NO_NEUTRAL, Options(tone=False, buzz=False)]:
-            units = all_spellings(options)
-            for pinyin in (["xi1", "an1"], ["duo1", "xie4"], ["ta1", "men5"]):
-                syllables = [morph_syllable(p, options) for p in pinyin]
-                for chunk in join_syllables(syllables, options).split(" "):
-                    # A chunk is either one whole syllable or splits one way
-                    if chunk not in units:
-                        self.assertEqual(count_readings(chunk, units), 1, chunk)
-        self.assertEqual(join_syllables(["tuo", "sie"], NO_TONE), "tuo sie")
-        self.assertEqual(join_syllables(["si", "an"], NO_TONE), "sian")
-        self.assertEqual(join_syllables(["n", "a"], NO_TONE), "n a")
+    def test_looser_levels_join_word_syllables(self):
+        self.assertEqual(join_syllables(["tuo", "sie"], NO_TONE), "tuosie")
+        self.assertEqual(join_syllables(["sui", "ran"], NO_TONE), "suiran")
+        self.assertEqual(join_syllables(["chuang", "uai"], NO_TONE), "chuanguai")
+        self.assertEqual(
+            process_text(
+                "虽然窗外", Options(tone=False, buzz=False, short_er=True)
+            ),
+            "suiran chuanguai",
+        )
 
 
 class Syllables(unittest.TestCase):

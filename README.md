@@ -114,10 +114,6 @@ looser levels:
 The suffix needs the full spelling in front of it, so the last four options
 leave it out as well.
 
-Without tone letters, syllables can run into each other (`tu` + `o` looks like
-`tuo`), so the converter puts a space wherever a joined word could be read two
-ways. A run of letters that is a whole syllable is that syllable.
-
 To turn standard zhongb back into Chinese (written to `reverse.txt`):
 
 ```bash
