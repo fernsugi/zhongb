@@ -11,8 +11,8 @@ import sys
 import tempfile
 import zipfile
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WEB_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WEB_DIR = os.path.realpath(os.path.dirname(os.path.abspath(__file__)))
 
 WEB_FILES = [
     "index.html",
@@ -103,37 +103,46 @@ def build_wheels(wheels_dir):
     return wheel_names
 
 
+def _remove_path(path):
+    if os.path.islink(path) or os.path.isfile(path):
+        os.unlink(path)
+    elif os.path.isdir(path):
+        shutil.rmtree(path)
+
+
 def build_site(output_dir):
-    abs_out = os.path.abspath(output_dir)
-    if abs_out == REPO_ROOT or os.path.commonpath([abs_out, WEB_DIR]) in (
-        abs_out,
+    real_out = os.path.realpath(output_dir)
+    if real_out == REPO_ROOT or os.path.commonpath([real_out, WEB_DIR]) in (
+        real_out,
         WEB_DIR,
     ):
         raise ValueError(
-            f"Refusing to build into {abs_out!r}: overlaps with repository or web/ sources"
+            f"Refusing to build into {real_out!r}: overlaps with repository or web/ sources"
         )
-    os.makedirs(abs_out, exist_ok=True)
+    os.makedirs(real_out, exist_ok=True)
 
     for name in WEB_FILES:
-        shutil.copy2(os.path.join(WEB_DIR, name), os.path.join(abs_out, name))
+        dst = os.path.join(real_out, name)
+        _remove_path(dst)
+        shutil.copy2(os.path.join(WEB_DIR, name), dst)
 
-    py_dir = os.path.join(abs_out, "zhongb")
-    if os.path.exists(py_dir):
-        shutil.rmtree(py_dir)
+    py_dir = os.path.join(real_out, "zhongb")
+    _remove_path(py_dir)
     os.makedirs(py_dir, exist_ok=True)
     for name in PYTHON_FILES:
         shutil.copy2(os.path.join(REPO_ROOT, name), os.path.join(py_dir, name))
 
-    wheels_dir = os.path.join(abs_out, "wheels")
-    if os.path.exists(wheels_dir):
-        shutil.rmtree(wheels_dir)
+    wheels_dir = os.path.join(real_out, "wheels")
+    _remove_path(wheels_dir)
     wheels = build_wheels(wheels_dir)
 
     # Disable Jekyll on GitHub Pages
-    with open(os.path.join(abs_out, ".nojekyll"), "w", encoding="utf-8"):
+    nojekyll = os.path.join(real_out, ".nojekyll")
+    _remove_path(nojekyll)
+    with open(nojekyll, "w", encoding="utf-8"):
         pass
 
-    print(f"Built site in {abs_out} with wheels: {', '.join(wheels)}")
+    print(f"Built site in {real_out} with wheels: {', '.join(wheels)}")
 
 
 def main():
