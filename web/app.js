@@ -38,7 +38,14 @@ let requestCounter = 0;
 let latestRequestId = 0;
 let debounceTimer = null;
 
-const worker = new Worker("worker.js");
+const scriptSrc = document.currentScript ? document.currentScript.src : "";
+const buildVersion = scriptSrc
+  ? new URL(scriptSrc, window.location.href).searchParams.get("v")
+  : null;
+const workerUrl = buildVersion
+  ? `worker.js?v=${encodeURIComponent(buildVersion)}`
+  : "worker.js";
+const worker = new Worker(workerUrl);
 
 function setStatus(phase, detail) {
   els.statusPill.className = `status-pill status-${phase}`;

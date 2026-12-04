@@ -19,6 +19,16 @@ function postStatus(phase, detail) {
   self.postMessage({ type: "status", phase, detail });
 }
 
+const BUILD_VERSION = new URL(self.location.href).searchParams.get("v");
+
+function versionedUrl(relPath) {
+  const url = new URL(relPath, self.location.href);
+  if (BUILD_VERSION) {
+    url.searchParams.set("v", BUILD_VERSION);
+  }
+  return url;
+}
+
 async function init() {
   try {
     postStatus("loading", "Loading Python runtime…");
@@ -26,7 +36,7 @@ async function init() {
     pyodide = await loadPyodide({ indexURL: PYODIDE_BASE });
 
     postStatus("loading", "Loading dictionary packages…");
-    const manifestResp = await fetch(new URL("./wheels/manifest.json", self.location.href));
+    const manifestResp = await fetch(versionedUrl("./wheels/manifest.json"));
     if (!manifestResp.ok) {
       throw new Error(`Failed to load wheels manifest (${manifestResp.status})`);
     }
@@ -34,7 +44,7 @@ async function init() {
     const wheelUrls = wheels.map((w) => new URL(`./wheels/${w}`, self.location.href).href);
 
     const filePromises = ZHONGB_FILES.map(async (name) => {
-      const resp = await fetch(new URL(`./zhongb/${name}`, self.location.href));
+      const resp = await fetch(versionedUrl(`./zhongb/${name}`));
       if (!resp.ok) {
         throw new Error(`Failed to load ${name} (${resp.status})`);
       }

@@ -110,6 +110,17 @@ def _remove_path(path):
         shutil.rmtree(path)
 
 
+def _build_hash():
+    h = hashlib.sha256()
+    for name in WEB_FILES:
+        with open(os.path.join(WEB_DIR, name), "rb") as f:
+            h.update(f.read())
+    for name in PYTHON_FILES:
+        with open(os.path.join(REPO_ROOT, name), "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()[:10]
+
+
 def build_site(output_dir):
     real_out = os.path.realpath(output_dir)
     if real_out == REPO_ROOT or os.path.commonpath([real_out, WEB_DIR]) in (
@@ -120,11 +131,20 @@ def build_site(output_dir):
             f"Refusing to build into {real_out!r}: overlaps with repository or web/ sources"
         )
     os.makedirs(real_out, exist_ok=True)
+    version = _build_hash()
 
     for name in WEB_FILES:
         dst = os.path.join(real_out, name)
         _remove_path(dst)
-        shutil.copy2(os.path.join(WEB_DIR, name), dst)
+        if name == "index.html":
+            with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+                html = f.read()
+            html = html.replace('href="style.css"', f'href="style.css?v={version}"')
+            html = html.replace('src="app.js"', f'src="app.js?v={version}"')
+            with open(dst, "w", encoding="utf-8") as f:
+                f.write(html)
+        else:
+            shutil.copy2(os.path.join(WEB_DIR, name), dst)
 
     py_dir = os.path.join(real_out, "zhongb")
     _remove_path(py_dir)
