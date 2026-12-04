@@ -104,25 +104,36 @@ def build_wheels(wheels_dir):
 
 
 def build_site(output_dir):
-    if os.path.exists(output_dir):
-        shutil.rmtree(output_dir)
-    os.makedirs(output_dir, exist_ok=True)
+    abs_out = os.path.abspath(output_dir)
+    if abs_out == REPO_ROOT or os.path.commonpath([abs_out, WEB_DIR]) in (
+        abs_out,
+        WEB_DIR,
+    ):
+        raise ValueError(
+            f"Refusing to build into {abs_out!r}: overlaps with repository or web/ sources"
+        )
+    os.makedirs(abs_out, exist_ok=True)
 
     for name in WEB_FILES:
-        shutil.copy2(os.path.join(WEB_DIR, name), os.path.join(output_dir, name))
+        shutil.copy2(os.path.join(WEB_DIR, name), os.path.join(abs_out, name))
 
-    py_dir = os.path.join(output_dir, "zhongb")
+    py_dir = os.path.join(abs_out, "zhongb")
+    if os.path.exists(py_dir):
+        shutil.rmtree(py_dir)
     os.makedirs(py_dir, exist_ok=True)
     for name in PYTHON_FILES:
         shutil.copy2(os.path.join(REPO_ROOT, name), os.path.join(py_dir, name))
 
-    wheels = build_wheels(os.path.join(output_dir, "wheels"))
+    wheels_dir = os.path.join(abs_out, "wheels")
+    if os.path.exists(wheels_dir):
+        shutil.rmtree(wheels_dir)
+    wheels = build_wheels(wheels_dir)
 
     # Disable Jekyll on GitHub Pages
-    with open(os.path.join(output_dir, ".nojekyll"), "w", encoding="utf-8"):
+    with open(os.path.join(abs_out, ".nojekyll"), "w", encoding="utf-8"):
         pass
 
-    print(f"Built site in {output_dir} with wheels: {', '.join(wheels)}")
+    print(f"Built site in {abs_out} with wheels: {', '.join(wheels)}")
 
 
 def main():
