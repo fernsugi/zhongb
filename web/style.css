@@ -349,9 +349,14 @@ body {
   transition: background 0.12s, border-color 0.12s;
 }
 
-.action-btn:hover {
+.action-btn:hover:not(:disabled) {
   background: var(--surface-subtle);
   border-color: var(--border-strong);
+}
+
+.action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .action-btn.primary {

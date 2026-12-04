@@ -53,6 +53,19 @@ function currentOptions() {
   };
 }
 
+function canSwapToChinese() {
+  const opts = currentOptions();
+  return opts.tone && opts.neutral && opts.buzz;
+}
+
+function syncSwapButton() {
+  const disabled = mode === "to-zhongb" && !canSwapToChinese();
+  els.btnSwap.disabled = disabled;
+  els.btnSwap.title = disabled
+    ? "Reverse conversion requires full tones and buzzing eu"
+    : "Move output to input and flip direction";
+}
+
 function syncOptionDependencies() {
   const toneOn = els.optTone.checked;
   const fullTones = toneOn && els.optNeutral.checked;
@@ -77,6 +90,7 @@ function syncOptionDependencies() {
   for (const btn of els.presetBtns) {
     btn.classList.toggle("active", btn.dataset.preset === activePreset);
   }
+  syncSwapButton();
 }
 
 function applyPreset(preset) {
@@ -119,6 +133,7 @@ function setMode(nextMode) {
     ? "Converted zhongb will appear here…"
     : "Converted Chinese will appear here…";
   els.outputText.classList.toggle("chinese-output", !toZhongb);
+  syncSwapButton();
 
   runConversion(true);
 }
@@ -234,6 +249,7 @@ els.btnClear.addEventListener("click", () => {
 });
 
 els.btnSwap.addEventListener("click", () => {
+  if (els.btnSwap.disabled) return;
   const out = els.outputText.value;
   const nextMode = mode === "to-zhongb" ? "to-chinese" : "to-zhongb";
   if (out) {
