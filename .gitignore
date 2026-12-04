@@ -1,5 +1,6 @@
 .venv
 __pycache__/
+_site/
 reverse.txt
 
 # Source texts (copyrighted) and their conversions stay local
