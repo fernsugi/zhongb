@@ -53,6 +53,7 @@ class Options:
     neutral: bool = True  # the neutral tone letter
     buzz: bool = True  # the buzzing vowel "eu"
     rank: bool = True  # the suffix that tells same-sounding characters apart
+    short_er: bool = False  # simplify "er" to "r"
 
     @property
     def full_tones(self):
@@ -61,7 +62,7 @@ class Options:
     @property
     def ranked(self):
         # The suffix needs the full spelling in front of it
-        return self.rank and self.full_tones and self.buzz
+        return self.rank and self.full_tones and self.buzz and not self.short_er
 
 
 STANDARD = Options()
@@ -109,13 +110,15 @@ def pinyin_to_sound(syllable):
 # --- sound -> zhongb --------------------------------------------------------
 
 
-def spell_sound(initial, final, buzz=True):
+def spell_sound(initial, final, buzz=True, short_er=False):
     """(initial, final) -> toneless zhongb spelling. KeyError if unknown."""
     if not initial:
-        return final if final in SYLLABIC else ZERO_INITIAL_SPELLING[final]
-    if final == BUZZ and not buzz:
-        return INITIAL_SPELLING[initial]
-    return INITIAL_SPELLING[initial] + FINAL_SPELLING[final]
+        body = final if final in SYLLABIC else ZERO_INITIAL_SPELLING[final]
+    elif final == BUZZ and not buzz:
+        body = INITIAL_SPELLING[initial]
+    else:
+        body = INITIAL_SPELLING[initial] + FINAL_SPELLING[final]
+    return body.replace("er", "r") if short_er else body
 
 
 def spell_tone(tone, options=STANDARD):
@@ -134,7 +137,11 @@ def morph_syllable(syllable, options=STANDARD):
     if not match:
         return None
     try:
-        body = spell_sound(*pinyin_to_sound(match.group(1)), buzz=options.buzz)
+        body = spell_sound(
+            *pinyin_to_sound(match.group(1)),
+            buzz=options.buzz,
+            short_er=options.short_er,
+        )
     except KeyError:
         return None
     return body + spell_tone(match.group(2), options)
@@ -382,6 +389,9 @@ def parse_args():
     parser.add_argument(
         "--no-buzz", action="store_true", help="Leave out the 'buzzing' vowel (eu)"
     )
+    parser.add_argument(
+        "--short-er", action="store_true", help="Simplify 'er' to 'r'"
+    )
     return parser.parse_args()
 
 
@@ -392,6 +402,7 @@ def main():
         neutral=not args.no_silent,
         buzz=not args.no_buzz,
         rank=not args.no_rank,
+        short_er=args.short_er,
     )
     with open(args.input, "r", encoding="utf-8") as f:
         text = f.read()

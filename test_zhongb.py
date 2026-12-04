@@ -30,6 +30,7 @@ NO_RANK = Options(rank=False)
 NO_TONE = Options(tone=False)
 NO_NEUTRAL = Options(neutral=False)
 NO_BUZZ = Options(buzz=False)
+SHORT_ER = Options(short_er=True)
 
 
 def all_pinyin_syllables():
@@ -142,6 +143,16 @@ class Syllables(unittest.TestCase):
         self.assertEqual(morph_syllable("zi4", NO_BUZZ), "zq")
         self.assertEqual(morph_syllable("lv3", NO_BUZZ), "lyj")
         self.assertEqual(morph_syllable("ju4", NO_BUZZ), "zyq")
+
+    def test_short_er_simplifies_er_to_r(self):
+        self.assertEqual(morph_syllable("de5", SHORT_ER), "trv")
+        self.assertEqual(morph_syllable("hen3", SHORT_ER), "hrnj")
+        self.assertEqual(morph_syllable("sheng1", SHORT_ER), "shrngb")
+        self.assertEqual(morph_syllable("wen4", SHORT_ER), "urnq")
+        self.assertEqual(morph_syllable("er4", SHORT_ER), "rrq")
+        self.assertEqual(morph_syllable("e4", SHORT_ER), "rq")
+        self.assertEqual(morph_syllable("ni3", SHORT_ER), "nij")
+        self.assertEqual(morph_word("地", tag="uv", options=SHORT_ER), "trv")
 
     def test_non_pinyin_is_rejected(self):
         for text in ["ABC", "，", "7", "的"]:

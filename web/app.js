@@ -18,6 +18,7 @@ const els = {
   optTone: document.getElementById("opt-tone"),
   optNeutral: document.getElementById("opt-neutral"),
   optBuzz: document.getElementById("opt-buzz"),
+  optShortEr: document.getElementById("opt-short-er"),
   inputLabel: document.getElementById("input-label"),
   outputLabel: document.getElementById("output-label"),
   inputMeta: document.getElementById("input-meta"),
@@ -50,26 +51,27 @@ function currentOptions() {
     neutral: els.optNeutral.checked,
     buzz: els.optBuzz.checked,
     rank: els.optRank.checked,
+    short_er: els.optShortEr.checked,
   };
 }
 
 function canSwapToChinese() {
   const opts = currentOptions();
-  return opts.tone && opts.neutral && opts.buzz;
+  return opts.tone && opts.neutral && opts.buzz && !opts.short_er;
 }
 
 function syncSwapButton() {
   const disabled = mode === "to-zhongb" && !canSwapToChinese();
   els.btnSwap.disabled = disabled;
   els.btnSwap.title = disabled
-    ? "Reverse conversion requires full tones and buzzing eu"
+    ? "Reverse conversion requires full tones, buzzing eu, and full er"
     : "Move output to input and flip direction";
 }
 
 function syncOptionDependencies() {
   const toneOn = els.optTone.checked;
   const fullTones = toneOn && els.optNeutral.checked;
-  const canRank = fullTones && els.optBuzz.checked;
+  const canRank = fullTones && els.optBuzz.checked && !els.optShortEr.checked;
 
   els.optNeutral.disabled = !toneOn;
   els.optNeutral.closest(".toggle").classList.toggle("disabled", !toneOn);
@@ -79,11 +81,11 @@ function syncOptionDependencies() {
 
   const opts = currentOptions();
   const activePreset =
-    opts.tone && opts.neutral && opts.buzz && opts.rank
+    opts.tone && opts.neutral && opts.buzz && opts.rank && !opts.short_er
       ? "standard"
-      : opts.tone && opts.neutral && opts.buzz && !opts.rank
+      : opts.tone && opts.neutral && opts.buzz && !opts.rank && !opts.short_er
         ? "no-rank"
-        : !opts.tone && opts.buzz
+        : !opts.tone && opts.buzz && !opts.short_er
           ? "no-tone"
           : null;
 
@@ -99,16 +101,19 @@ function applyPreset(preset) {
     els.optNeutral.checked = true;
     els.optBuzz.checked = true;
     els.optRank.checked = true;
+    els.optShortEr.checked = false;
   } else if (preset === "no-rank") {
     els.optTone.checked = true;
     els.optNeutral.checked = true;
     els.optBuzz.checked = true;
     els.optRank.checked = false;
+    els.optShortEr.checked = false;
   } else if (preset === "no-tone") {
     els.optTone.checked = false;
     els.optNeutral.checked = true;
     els.optBuzz.checked = true;
     els.optRank.checked = false;
+    els.optShortEr.checked = false;
   }
   syncOptionDependencies();
   runConversion(true);
@@ -219,7 +224,13 @@ for (const btn of els.presetBtns) {
   btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
 }
 
-for (const checkbox of [els.optRank, els.optTone, els.optNeutral, els.optBuzz]) {
+for (const checkbox of [
+  els.optRank,
+  els.optTone,
+  els.optNeutral,
+  els.optBuzz,
+  els.optShortEr,
+]) {
   checkbox.addEventListener("change", () => {
     syncOptionDependencies();
     runConversion(true);

@@ -109,8 +109,9 @@ looser levels:
 - `--no-tone` leaves out all tone letters
 - `--no-silent` leaves out only the neutral tone letter
 - `--no-buzz` leaves out the buzzing vowel `eu`
+- `--short-er` simplifies `er` to `r`
 
-The suffix needs the full spelling in front of it, so the last three options
+The suffix needs the full spelling in front of it, so the last four options
 leave it out as well.
 
 Without tone letters, syllables can run into each other (`tu` + `o` looks like

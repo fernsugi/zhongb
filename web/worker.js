@@ -66,8 +66,12 @@ _reverser = Reverser()
 # Warm up jieba's prefix dict and lexicon ranks once
 process_text("中")
 
-def convert_to_zhongb(text, tone=True, neutral=True, buzz=True, rank=True):
-    opts = Options(tone=tone, neutral=neutral, buzz=buzz, rank=rank)
+def convert_to_zhongb(
+    text, tone=True, neutral=True, buzz=True, rank=True, short_er=False
+):
+    opts = Options(
+        tone=tone, neutral=neutral, buzz=buzz, rank=rank, short_er=short_er
+    )
     return process_text(text, opts)
 
 def convert_to_chinese(text):
@@ -102,7 +106,8 @@ self.onmessage = async (event) => {
           Boolean(options.tone),
           Boolean(options.neutral),
           Boolean(options.buzz),
-          Boolean(options.rank)
+          Boolean(options.rank),
+          Boolean(options.short_er)
         );
         fn.destroy();
       }
