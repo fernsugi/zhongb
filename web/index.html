@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zhongb — Chinese to Zhongb Converter</title>
+    <meta
+      name="description"
+      content="Paste Chinese text and automatically convert it to Zhongb, a phonetically transparent, reversible Romanization of Mandarin Chinese."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b9382c'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='34' font-weight='700'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">中</div>
+          <div>
+            <h1>Zhongb <span class="brand-spelling">zhongb</span></h1>
+            <p class="tagline">Phonetically transparent, reversible Mandarin romanization</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div id="status-pill" class="status-pill status-loading" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Starting converter…</span>
+          </div>
+          <nav class="header-links" aria-label="Project links">
+            <a href="https://github.com/fernsugi/zhongb" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://doi.org/10.5281/zenodo.18580823" target="_blank" rel="noopener">Paper</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="controls-bar" aria-label="Conversion settings">
+        <div class="mode-switch" role="tablist" aria-label="Conversion direction">
+          <button
+            id="mode-to-zhongb"
+            class="mode-btn active"
+            role="tab"
+            aria-selected="true"
+            type="button"
+          >
+            Chinese → Zhongb
+          </button>
+          <button
+            id="mode-to-chinese"
+            class="mode-btn"
+            role="tab"
+            aria-selected="false"
+            type="button"
+          >
+            Zhongb → Chinese
+          </button>
+        </div>
+
+        <div id="zhongb-options" class="options-group">
+          <div class="preset-group" role="group" aria-label="Writing level">
+            <button class="preset-btn active" data-preset="standard" type="button" title="Sound + tone + rank suffix (fully reversible)">
+              Standard
+            </button>
+            <button class="preset-btn" data-preset="no-rank" type="button" title="Sound + tone, no rank suffix (--no-rank)">
+              No suffix
+            </button>
+            <button class="preset-btn" data-preset="no-tone" type="button" title="Sound only (--no-tone)">
+              No tone
+            </button>
+          </div>
+
+          <div class="toggles-group">
+            <label class="toggle" title="Include character rank suffix for exact reversibility">
+              <input id="opt-rank" type="checkbox" checked />
+              <span>Rank suffix</span>
+            </label>
+            <label class="toggle" title="Include tone letters (b d j q v)">
+              <input id="opt-tone" type="checkbox" checked />
+              <span>Tones</span>
+            </label>
+            <label class="toggle" title="Include neutral tone letter (v)">
+              <input id="opt-neutral" type="checkbox" checked />
+              <span>Neutral tone</span>
+            </label>
+            <label class="toggle" title="Include buzzing vowel (eu) in zi/ci/si/zhi/chi/shi/ri">
+              <input id="opt-buzz" type="checkbox" checked />
+              <span>Buzzing <code>eu</code></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="editor-grid" aria-label="Converter">
+        <div class="panel">
+          <div class="panel-header">
+            <label id="input-label" for="input-text" class="panel-title">Chinese</label>
+            <div class="panel-actions">
+              <span id="input-meta" class="meta-text">0 chars</span>
+              <button id="btn-sample" class="action-btn" type="button">Sample</button>
+              <button id="btn-paste" class="action-btn" type="button">Paste</button>
+              <button id="btn-clear" class="action-btn" type="button">Clear</button>
+            </div>
+          </div>
+          <textarea
+            id="input-text"
+            class="editor-area"
+            placeholder="Paste or type Chinese text here — it converts automatically…"
+            spellcheck="false"
+            autofocus
+          ></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <label id="output-label" for="output-text" class="panel-title">Zhongb</label>
+            <div class="panel-actions">
+              <span id="output-meta" class="meta-text"></span>
+              <button id="btn-swap" class="action-btn" type="button" title="Move output to input and flip direction">
+                Swap ⇄
+              </button>
+              <button id="btn-copy" class="action-btn primary" type="button">Copy</button>
+            </div>
+          </div>
+          <textarea
+            id="output-text"
+            class="editor-area output-area"
+            placeholder="Converted zhongb will appear here…"
+            readonly
+            spellcheck="false"
+          ></textarea>
+        </div>
+      </section>
+
+      <details class="reference">
+        <summary>Quick reference: Zhongb spelling &amp; tones</summary>
+        <div class="ref-grid">
+          <div>
+            <h3>Tones (syllable-final letter)</h3>
+            <table class="ref-table">
+              <thead>
+                <tr><th>Tone</th><th>1</th><th>2</th><th>3</th><th>4</th><th>Neutral</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Letter</td><td><code>b</code></td><td><code>d</code></td><td><code>j</code></td><td><code>q</code></td><td><code>v</code></td></tr>
+                <tr><td>Example</td><td>中 <code>zhongb</code></td><td>国 <code>kuod</code></td><td>好 <code>haoj</code></td><td>是 <code>sheuq</code></td><td>的 <code>terv</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Three levels of writing (她的权利)</h3>
+            <table class="ref-table">
+              <thead>
+                <tr><th>Level</th><th>Output</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Standard (reversible)</td><td><code>thabb terv cyendbliqd</code></td></tr>
+                <tr><td>No suffix</td><td><code>thab terv cyendliq</code></td></tr>
+                <tr><td>No tone</td><td><code>tha ter cyenli</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Key differences from Pinyin</h3>
+            <ul class="ref-list">
+              <li><code>p t k</code> = pinyin b d g; <code>ph th kh</code> = pinyin p t k</li>
+              <li><code>z c s</code> before <code>i</code>/<code>y</code> = pinyin j q x</li>
+              <li><code>er</code> = neutral e (的 <code>terv</code>, 很 <code>hernj</code>); <code>err</code> = er (二 <code>errq</code>)</li>
+              <li><code>eu</code> = buzzing i in zi/ci/si/zhi/chi/shi/ri (是 <code>sheuq</code>)</li>
+              <li><code>y</code> = ü always (女 <code>nyj</code>, 学 <code>syed</code>, 语 <code>iyj</code>)</li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer">
+      Runs <code>morpher.py</code> &amp; <code>unmorpher.py</code> locally in your browser via WebAssembly (Pyodide) — pasted text never leaves your device.
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
