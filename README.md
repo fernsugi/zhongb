@@ -12,6 +12,10 @@ Wong, H. C. S. (2026). *Zhongb: A Phonetically Transparent, Reversible
 Romanization of Mandarin Chinese* [Preprint]. Zenodo.
 https://doi.org/10.5281/zenodo.18580823
 
+## Example
+
+[A short love story](examples/love-story.md), Chinese and zhongb side by side.
+
 ## Letters
 
 | Letters | Job |
